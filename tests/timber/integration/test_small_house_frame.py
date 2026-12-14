@@ -1,8 +1,11 @@
+import pytest
+
 from cadbuildr.analysis import check_equilibrium
 
 from ..designs.small_house_frame_design import HouseGeometry, SmallHouseFrameDesign
 
 
+@pytest.mark.opensees
 def test_small_house_frame_runs_static() -> None:
     house = SmallHouseFrameDesign(
         id="house_test",

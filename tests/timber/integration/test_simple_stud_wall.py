@@ -1,3 +1,5 @@
+import pytest
+
 from cadbuildr.analysis import check_equilibrium, displacement_magnitudes, elements_of
 from cadbuildr.architecture.timber import BasicWoodElement, SimpleStudWall
 
@@ -6,6 +8,7 @@ def test_basic_wood_element_exists_for_reuse() -> None:
     assert BasicWoodElement is not None
 
 
+@pytest.mark.opensees
 def test_simple_stud_wall_static_flow() -> None:
     wall = SimpleStudWall(id="wall_test", width=3.0, height=2.5, stud_count=5)
     model, result = wall.run_static(level="standard")

@@ -32,6 +32,7 @@ def test_idealization_connects_system_lines() -> None:
     assert [c for t in tops for c in t] == pytest.approx([0.0, 4.0, 6.0, 4.0])
 
 
+@pytest.mark.opensees
 def test_gravity_is_symmetric_and_balanced() -> None:
     m = PortalFrame().analysis_model().model
     r = solve_static(m, "ULS-1")
@@ -40,6 +41,7 @@ def test_gravity_is_symmetric_and_balanced() -> None:
     assert rz[0] == pytest.approx(rz[1], rel=1e-6)
 
 
+@pytest.mark.opensees
 def test_pinned_bases_sway_more_than_fixed() -> None:
     def sway(base):
         m = PortalFrame(base=base).analysis_model().model
@@ -50,6 +52,7 @@ def test_pinned_bases_sway_more_than_fixed() -> None:
     assert sway("pinned") > 2 * sway("fixed")
 
 
+@pytest.mark.opensees
 def test_report_is_a_screening_report() -> None:
     rep = PortalFrame().report()
     text = rep.to_text()

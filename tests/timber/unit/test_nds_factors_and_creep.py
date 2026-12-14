@@ -29,11 +29,13 @@ def test_posts_and_timbers_use_table_4d_or_refuse() -> None:
         )
 
 
+@pytest.mark.opensees
 def test_span_check_uses_cf_for_2x14() -> None:
     c = span_check(DimensionalLumber(size="2x14", length=5000), spacing=406)
     assert c.fb == pytest.approx(875 * PSI * 0.9)
 
 
+@pytest.mark.opensees
 def test_en_total_deflection_includes_creep() -> None:
     beam = GlulamBeam(width=140, depth=400, length=6000)
     sc1 = span_check(beam, spacing=2500, dead_kpa=1.0, live_kpa=2.0)

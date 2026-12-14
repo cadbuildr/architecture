@@ -1,7 +1,10 @@
+import pytest
+
 from cadbuildr.analysis import displacement_magnitudes
 from cadbuildr.architecture.steel import BridgeGeometry, SimpleHBeamBridge
 
 
+@pytest.mark.opensees
 def test_simple_h_beam_bridge_static_flow() -> None:
     bridge = SimpleHBeamBridge(BridgeGeometry(span_m=12.0, width_m=4.0, panels=6))
     model, result = bridge.run_static()
