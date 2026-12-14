@@ -57,6 +57,7 @@ def test_fillet_weld_simplified_method() -> None:
         fillet_weld_check(lines, throat=0)
 
 
+@pytest.mark.opensees
 def test_pitched_portal_geometry_and_analysis() -> None:
     pf = PitchedPortalFrame(span=12000, height=5000, pitch=10)
     poses = {i.name: i.translation for i in collect_foundation_part_instances(pf)}

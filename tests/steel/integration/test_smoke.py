@@ -1,3 +1,5 @@
+import pytest
+
 from cadbuildr.analysis.backends import solve_static
 from cadbuildr.analysis.core.geometry import Node
 from cadbuildr.architecture.steel import (
@@ -8,6 +10,7 @@ from cadbuildr.architecture.steel import (
 )
 
 
+@pytest.mark.opensees
 def test_metal_domain_to_analysis_to_backend_flow() -> None:
     left_column = SteelColumn(
         id="col_left",

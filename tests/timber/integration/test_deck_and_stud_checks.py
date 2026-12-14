@@ -41,6 +41,7 @@ def test_stud_check_nds_column_stability() -> None:
     assert not stud_check(post, 400e3, 0.0).ok
 
 
+@pytest.mark.opensees
 def test_span_check_reports_shear() -> None:
     c = span_check(DimensionalLumber(size="2x10", length=3658), spacing=406)
     w = c.w_design
@@ -55,6 +56,7 @@ def test_span_check_reports_shear() -> None:
     assert stubby.shear_utilization > stubby.bending_utilization
 
 
+@pytest.mark.opensees
 def test_stud_wall_report_uses_asd_for_nds_and_uls_for_en() -> None:
     nds = StudWall().report()
     assert all(combo.startswith("ASD") for combo, _ in nds.checks.values())
@@ -68,6 +70,7 @@ def test_stud_wall_report_uses_asd_for_nds_and_uls_for_en() -> None:
     assert "Governing" in tall.to_text()
 
 
+@pytest.mark.opensees
 def test_deck_geometry_and_report() -> None:
     deck = Deck(length=3658, projection=3048, height=900, joist="2x8", spacing=406)
     poses = {i.name: i.translation for i in collect_foundation_part_instances(deck)}

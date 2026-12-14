@@ -36,6 +36,7 @@ def test_stud_layout_and_placement() -> None:
     assert sum(s.width for s in wall.sheets) == pytest.approx(3658)
 
 
+@pytest.mark.opensees
 def test_wall_idealizes_connected_and_balances() -> None:
     wall = StudWall()
     ideal = wall.analysis_model()
@@ -48,6 +49,7 @@ def test_wall_idealizes_connected_and_balances() -> None:
         check_equilibrium(m, r)
 
 
+@pytest.mark.opensees
 def test_interior_stud_spans_plate_to_plate_out_of_plane() -> None:
     wall = StudWall(length=3658, height=2438, stud="2x4", spacing=406)
     wind_kpa = 0.8
@@ -67,6 +69,7 @@ def test_interior_stud_spans_plate_to_plate_out_of_plane() -> None:
     assert r.displacements_by_node[mid][1] == pytest.approx(expected, rel=0.005)
 
 
+@pytest.mark.opensees
 def test_span_check_deck_joist_and_glulam() -> None:
     joist = DimensionalLumber(size="2x10", length=3658)
     ok = span_check(joist, spacing=406, dead_kpa=0.5, live_kpa=1.9)

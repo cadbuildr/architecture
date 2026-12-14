@@ -1,3 +1,5 @@
+import pytest
+
 from cadbuildr.analysis.backends import solve_static
 from cadbuildr.architecture.timber import (
     FloorDiaphragm,
@@ -7,6 +9,7 @@ from cadbuildr.architecture.timber import (
 )
 
 
+@pytest.mark.opensees
 def test_wood_domain_to_analysis_to_backend_flow() -> None:
     wall = ShearWall(id="sw1", width=3.6, height=2.7, base_node_id="base_1")
     diaphragm = FloorDiaphragm(
