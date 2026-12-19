@@ -4,6 +4,20 @@ All notable changes to `cadbuildr-architecture` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-19
+
+### Added
+
+- `container_cluster.ContainerCluster`: a container building (row of boxes,
+  levels) built, lined, glazed, furnished, founded and roofed in one call;
+  `room()` / `wall_start()` frames for fit-out; `check()` with ceiling
+  height, glazing and openable area per room (IRC R303.1, UK ADF purge,
+  DE MBO), entrance width and envelope U-values; `floor_plan_svg` and
+  `permit_set` drawings.
+- `thermal`: `Layer`, `Buildup`, `Envelope`, `container_envelope`, U-values
+  to BS EN ISO 6946 against the UK Approved Document L limiting values.
+- `line_shell(..., insulation=)`; `ContainerOpening.openable`.
+
 ## [0.2.0] - 2026-12-10
 
 0.2.0 adds the building level (whole buildings to a code profile, drawings,

@@ -67,6 +67,13 @@ is reported `n/a` by `check()`.
 - [S35] Florida intermodal container sufficiency guidelines: https://assets.contentstack.io/v3/assets/blteea73b27b731f985/blt31b0ab2ffdea7d2b/Intermodal_Shipping_Containers_Sufficiency_Guidelines.pdf
 - [S36] STRUCTURE magazine, ICC G5-2019: https://www.structuremag.org/article/safe-building-with-shipping-containers/
 
+- [S156] BS EN ISO 6946:2017 surface resistances, as in BRE BR 443 conventions: https://www.bregroup.com/wp-content/uploads/2019/10/BR443-October-2019.pdf
+- [S157] BS EN ISO 10456 design conductivities (gypsum board, plywood) and a PIR maker's declared lambda: https://www.kingspan.com/gb/en/products/insulation-boards/wall-insulation-boards/kingspan-thermawall-tw55/
+- [S158] Approved Document L volume 1 (2021), Table 4.1 limiting U-values: https://www.gov.uk/government/publications/conservation-of-fuel-and-power-approved-document-l
+- [S159] IRC 2021 R303.1 habitable rooms, natural light and ventilation: https://codes.iccsafe.org/content/IRC2021P1/chapter-3-building-planning ; IBC 2021 1204.2 / 1202.5.1: https://codes.iccsafe.org/content/IBC2021P1/chapter-12-interior-environment
+- [S160] Approved Document F volume 1 (2021), Appendix B purge ventilation: https://www.gov.uk/government/publications/ventilation-approved-document-f
+- [S161] Musterbauordnung (MBO) 47 (2), window area 1/8 of the floor area: https://www.bauministerkonferenz.de/
+
 **Drawings and permits**
 - [S40] en.wikipedia "Engineering drawing": https://en.wikipedia.org/wiki/Engineering_drawing
 - [S41] de.wikipedia "Technisches Zeichnen": https://de.wikipedia.org/wiki/Technisches_Zeichnen

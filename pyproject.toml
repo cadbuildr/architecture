@@ -1,6 +1,6 @@
 [project]
 name = "cadbuildr-architecture"
-version = "0.2.0"
+version = "0.3.0"
 description = "Buildings as code for CADbuildr: storeys, rooms and floor plans, walls with openings, roofs, stairs, dwelling units, containers and sheds, permit-set drawings and code checks (IBC/IRC/UK/DE); framed construction elements (studs, doors, windows, rafters, grids, slabs, footings); structural timber and steel with screening checks"
 readme = "README.md"
 license = "MIT"
