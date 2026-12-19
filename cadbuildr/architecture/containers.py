@@ -121,7 +121,9 @@ class ContainerOpening:
     """A clear opening in a container wall.
 
     ``offset``: centre along the wall from its left end seen from outside;
-    ``sill``: above the floor top. ``kind`` is for the plan / labels."""
+    ``sill``: above the floor top. ``kind`` is for the plan / labels.
+    ``openable``: share of a window's opening that opens (``None``: the
+    estimate ``container_cluster.OPENABLE_FRACTION_EST``)."""
 
     wall: str
     offset: float
@@ -129,6 +131,7 @@ class ContainerOpening:
     height: float
     sill: float = 0.0
     kind: str = "window"
+    openable: Optional[float] = None
 
     @staticmethod
     def door(offset, wall="south", width=914.0, height=2032.0):
@@ -136,8 +139,9 @@ class ContainerOpening:
         return ContainerOpening(wall, offset, width, height, 0.0, "door")
 
     @staticmethod
-    def window(offset, wall="south", width=1200.0, height=1200.0, sill=900.0):
-        return ContainerOpening(wall, offset, width, height, sill, "window")
+    def window(offset, wall="south", width=1200.0, height=1200.0, sill=900.0,
+               openable=None):  # fmt: skip
+        return ContainerOpening(wall, offset, width, height, sill, "window", openable)
 
     @staticmethod
     def passage(offset, wall="north", width=914.0, height=2032.0):
@@ -552,18 +556,21 @@ def stack_origin(
 
 
 def line_shell(asm, plan: ShellPlan, ceiling: bool = True,
-               profile: Corrugation = SIDE_WALL) -> float:  # fmt: skip
-    """Insulation + board lining (``LINING`` thick [S151]) inside the
-    corrugation on every wall of a placed shell, cut round each framed
-    opening, and a lined ceiling unless ``ceiling=False``. Returns the
-    lining's inner face offset from the outer skin (the room edge)."""
+               profile: Corrugation = SIDE_WALL,
+               insulation: float = INSULATION) -> float:  # fmt: skip
+    """Insulation + board lining (``insulation`` + ``BOARD`` thick, by
+    default ``LINING`` [S151]) inside the corrugation on every wall of a
+    placed shell, cut round each framed opening, and a lined ceiling unless
+    ``ceiling=False``. Returns the lining's inner face offset from the
+    outer skin (the room edge)."""
+    lining = insulation + BOARD
     size = plan.size
     L, W, H = size.length, size.width, size.height
     X, Y, Z = plan.origin
     o = plan.origin
     v0 = profile.depth + profile.sheet
-    v1 = v0 + LINING
-    z0, z1 = plan.floor_top, H - RAIL_HEIGHT - (LINING if ceiling else 0.0)
+    v1 = v0 + lining
+    z0, z1 = plan.floor_top, H - RAIL_HEIGHT - (lining if ceiling else 0.0)
     p = Part()
     for wall in WALLS:
         _, _, _, wl = _wall_axes(size, wall)
@@ -587,7 +594,7 @@ def line_shell(asm, plan: ShellPlan, ceiling: bool = True,
             box(p, lo, hi)
     if ceiling:
         box(p, (X - L / 2 + v0, Y - W / 2 + v0, Z + z1),
-            (X + L / 2 - v0, Y + W / 2 - v0, Z + z1 + LINING))  # fmt: skip
+            (X + L / 2 - v0, Y + W / 2 - v0, Z + z1 + lining))  # fmt: skip
     p.paint(LINING_COLOR)
     p.name.value = "lining"  # type: ignore[attr-defined]
     asm.ground(p)

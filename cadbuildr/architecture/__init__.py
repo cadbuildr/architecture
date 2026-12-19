@@ -12,12 +12,14 @@ draws the plan from the same data.
 from . import (
     cladding,
     codes,
+    container_cluster,
     containers,
     drawings,
     fitout,
     roofs,
     sheds,
     standards,
+    thermal,
     units,
     walls,
 )
@@ -32,6 +34,7 @@ from .codes import (
     stair_rule,
     stair_steps,
 )
+from .container_cluster import ContainerCluster, RoomFrame
 from .containers import ContainerOpening, ContainerShell
 from .elements import (
     ArchitectureError,
@@ -71,12 +74,16 @@ LIBRARY_NAME = "Architecture"
 LIBRARY_TAB = "Architecture"
 
 __all__ = [
+    "ContainerCluster",
+    "RoomFrame",
     "cladding",
     "fitout",
     "drawings",
     "ContainerOpening",
     "ContainerShell",
+    "container_cluster",
     "containers",
+    "thermal",
     "sheds",
     "COVERINGS",
     "ButterflyRoof",

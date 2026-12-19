@@ -185,17 +185,30 @@ a disagreement shows as `n/a`, the code table governs.
   two jambs replace the sheet removed; over 50 % of a wall, or a cut into a
   post or rail, raises `ContainerError`. `check()` lists internal width,
   door opening, every frame, the opening share and the shortest solid
-  segment. There is no whole-home class: a container building is
-  composed in its project from blocks (see the
-  [cadbuildr/container-home](https://github.com/cadbuildr/container-home)
-  project). `stack_origin(size, box, level, boxes, plinth)` gives a box's
+  segment. A whole container building is one
+  `ContainerCluster(size, boxes, levels, openings={(box, level): [...]},
+  rooms={(box, level): name}, furnishings={(box, level): items or
+  fn(xi, yi)}, plinth, roof, ceiling, insulation, envelope, code,
+  before_grade=fn(cluster) -> pad extension)`: it builds, lines, glazes,
+  furnishes, founds and roofs every box; `cluster.room(box, level)` is a
+  room frame (origin on the finished floor, half sizes `xi` / `yi`,
+  `height`), `cluster.wall_start(box, level, "N", s)` the `ground`
+  arguments for a woodworking `FittedRun` / straight `Kitchen` backed on a
+  lined wall; `cluster.check()` adds per named room the ceiling height,
+  glazed and openable area against the floor area (IRC R303.1 8 % / 4 %,
+  UK ADF purge 1/20, DE 1/8), the entrance door width and the envelope
+  U-values (`thermal.container_envelope`, UK ADL limits); `floor_plan_svg`
+  and `permit_set(code)` draw it. Insulating the roof outside
+  (`ceiling=False`) keeps a 20 ft box at its full 2350 mm inside, over the
+  UK 2300 minimum; a lined ceiling is not. The blocks below stay available
+  for other arrangements: `stack_origin(size, box, level, boxes, plinth)` gives a box's
   origin side by side along Y and casting on casting;
   `build_shell(asm, size, origin, openings, tag=, roof_sheet=)` adds one
   box and returns its `ShellPlan` (frames, findings, `floor_top`); the
   walls between boxes stay (join boxes with
   `ContainerOpening.passage(offset, wall)`, a framed doorway). Then
-  `line_shell(asm, plan, ceiling)` (`LINING` on every wall and the
-  ceiling; returns the room edge), `fill_openings(asm, plan)` (a
+  `line_shell(asm, plan, ceiling, insulation=)` (insulation + board on
+  every wall and the ceiling; returns the room edge), `fill_openings(asm, plan)` (a
   `GlazedWindow` / `EntranceDoor` in every window / door),
   `furnish(asm, plan, items, inner)` (items backed on a wall
   `"N"|"S"|"W"|"E"`, a `"table"` at (x, y), or a `"partition"` with a
