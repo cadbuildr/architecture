@@ -53,3 +53,6 @@ build-backend = "hatchling.build"
 
 [tool.uv.sources]
 cadbuildr-analysis = { git = "https://github.com/cadbuildr/cadbuildr-analysis", tag = "v0.1.0" }
+
+[tool.cadbuildr.project]
+template = "library"
