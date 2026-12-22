@@ -33,6 +33,7 @@ built to a jurisdiction's code profile (`code="IBC" | "IRC" | "UK" | "DE"`,
 | `construction`: `StudFrame`, `Door`, `Window`, `Roof`, `Rafter`, `Grid`, `Levels`, `Slab`, `PadFooting`, `Column`, `Beam`, `PostAndBeamBay`, `FloorDeck`, `Guard`, `FloorPlan`, `DemoHouse` | element level, the whole 0.1.0 API: layered walls with an IRC R602 stud frame (king / jack studs, R602.7 headers), pre-hung US and DIN 18101 doors, casement / awning / hopper / sliding windows, rafters, grids and levels, footings, AISC / EN sections on a grid, R312 guards, rooms with R304 / R305 / R310 checks. Most names are also re-exported from `cadbuildr.architecture` |
 | `timber` | structural timber: dimensional lumber, glulam, sheathing, stud / shear walls, floor diaphragms, decks, `span_check` and `stud_check` screening with NDS / EN factors; needs the `[analysis]` extra |
 | `steel` | structural steel: IPE / HEA / HEB, AISC W, SHS / RHS sections, plates and base plates, portal and moment frames, connections, screening reports; needs the `[analysis]` extra |
+| `masonry` | historic and monumental masonry: arch profiles (round, segmental, pointed, four-centred, ogee, parabolic, catenary, cusped), coursed ashlar with derived block counts, piers, four- and six-part rib vaults, flying buttresses, domes and chhatris, hyperboloids and other ruled surfaces, tracery and rose windows with glass colours as parameters, bay-framed timber roofs (extra `[timber]`), placeholder figures, a scene tree with an indented bill of materials, off-screen pictures (extra `[pictures]`) |
 
 ## Install
 

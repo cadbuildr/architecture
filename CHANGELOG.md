@@ -4,6 +4,20 @@ All notable changes to `cadbuildr-architecture` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `masonry`: arch profiles (round, segmental, pointed, four-centred, ogee,
+  parabolic, catenary, cusped), coursed ashlar with derived block counts,
+  columns, compound piers, pinnacles, four- and six-part rib vaults, flying
+  buttresses, domes, chhatris, hyperboloids, helicoids, hypars, double-twist
+  columns, tracery and rose windows with glass colours as parameters, simple
+  figures, a scene tree with an indented bill of materials, and off-screen
+  pictures.
+- `masonry.charpente`: bay-framed timber roofs on `timber` members.
+- Extras `timber` (`cadbuildr-analysis`) and `pictures` (kernel and `vtk`).
+
 ## [0.3.0] - 2026-12-19
 
 ### Added
