@@ -1,6 +1,6 @@
 ---
 name: cadbuildr-architecture
-description: Buildings with the `cadbuildr.architecture` library, built to a jurisdiction's code profile — Building(width, depth, storeys, roof=gable|hip|mansard|skillion|butterfly|flat with covering= checked against its minimum pitch (flat: fall + parapet), wall_stack= layer stacks snapped to the brick / block / stud module, framing="wood" joists and rafters from the span tables, rooms=[(name, m2)] or units=["1b2p","2b4p"] (NDSS dwelling types expanded into living/kitchen, bedrooms, accessible bath, store, hall), openings=[Opening.door/window(...)], code="IBC"|"IRC"|"UK"|"DE", use="house"|"flats"|"public") stacks slab + walls per storey, lays out partitions, adds a code-compliant stair core (straight or dog-leg with landings, handrails, stair-well guards, headroom check), sizes door leaves from the code's clear width, and building.check() reports every rule with its source; codes.stair_steps / door_size give the numbers alone; floor_plan_svg writes a 1:100 SVG plan. ContainerShell("1CC"|"1AAA"|..., openings=[ContainerOpening.door/window]) is a real ISO 668 container (castings, corrugated walls, doors) with openings capped at 50 % per wall and framed in steel; blocks compose them into a home in the project (stack_origin casting on casting, build_shell, line_shell, fill_openings, furnish with kitchen / bathroom / furniture at catalogue sizes, pier_foundation, grade_pad, mono_roof with gutter and downpipes, fitout.ExteriorStair); steel portal-frame blocks (sheds.PortalGeometry, place_portal_frame, place_purlins / place_side_rails, place_frame_connections, place_flybraces, place_roof_bracing / place_wall_bracing, SlabAndPads + AnchorBolts, clad_wall / clad_gable / clad_roof_slope, place_rooflight, place_ridge_cap, place_gutter, place_roller_shutter, place_personnel_door, portal_rules_of_thumb, grid_plan_svg) compose a portal-frame shed in the project. building.elevation_svg(facade) / section_svg() / permit_set("UK"|"IBC"|"FR"|"DE") draw elevations, section A-A and auto-scaled A-size sheets with ISO 128 pens, dimension chains, north point and an ISO 7200 title block. Element level (cadbuildr.architecture.construction): IRC stud frames with headers, pre-hung doors and windows, rafters, grids and levels, slabs, footings, columns and beams, floor decks, guards, rooms. Structural timber (cadbuildr.architecture.timber: lumber, glulam, stud walls, span_check) and steel (cadbuildr.architecture.steel: IPE/HEA/W/SHS sections, plates, portal frames, screening reports) with the [analysis] extra.
+description: Covers buildings with cadbuildr.architecture to a code profile, plus containers, portal sheds, framing, timber and steel. Read before modelling any building.
 ---
 
 # cadbuildr-architecture (`cadbuildr.architecture`)
@@ -10,21 +10,49 @@ description: Buildings with the `cadbuildr.architecture` library, built to a jur
 `architecture`. Every number comes from a published source
 (`SOURCES.md`, keys `[Sn]` in the docstrings).
 
+## Quick start
+
+`pip install cadbuildr-architecture` (timber and steel analysis:
+`pip install "cadbuildr-architecture[analysis]"`).
+
+Most used: `Building`, `Opening.door` / `Opening.window`, `codes.stair_steps`,
+`codes.door_size`, `building.check()`, `building.floor_plan_svg(k)`,
+`building.elevation_svg(facade)`, `building.permit_set(jurisdiction)`,
+`ContainerShell` (containers), `construction.Wall` / `Door` / `Window` /
+`Stair` (framed members).
+
 ```python
 from cadbuildr.foundation import show
-from cadbuildr.architecture import Building
+from cadbuildr.architecture import Building, Opening
 
-block = Building(
-    width=20000, depth=10000, storeys=3, roof="flat",
-    units=["1b2p", "2b4p"],          # NDSS types, each flat off the north corridor
-    code="UK", use="flats",          # ADK general access, ADM M4(2)
+house = Building(
+    width=10000, depth=8000, storeys=2, roof="gable", pitch=35.0,
+    rooms=[("Main room", 32.0), ("Second room", 22.0)], corridor=False,
+    openings=[Opening.door(2500, "south"), Opening.window(4500, "south")],
+    code="UK", use="house",          # jurisdiction + use pick every rule
 )
-print(*block.check(), sep="\n")     # [ok ] / [FAIL] / [n/a ] per rule, with source
-svg = block.floor_plan_svg(1)       # 1:100, mm; write it next to your script
-show(block)
+print(*house.check(), sep="\n")     # [ok ] / [FAIL] / [n/a ] per rule, with source
+svg = house.floor_plan_svg(1)       # 1:100, mm; write it next to your script
+show(house)
 ```
 
-## 1. Decide three things before modelling
+For a block of flats pass `units=["1b2p", "2b4p"]` (NDSS types) instead of
+`rooms=`, with `use="flats"`.
+
+Gotchas:
+
+- `Building(...)` raises `CodeError` listing every failed rule; fix it by
+  changing inputs (width, storey height, `code`, `use`, door widths), never
+  by moving parts. `strict=False` builds anyway so you can show the failure.
+- `[n/a ]` lines are rules with no published source: report them as
+  unverified, do not invent a number.
+- Never guess a code number (riser, door width, pitch): quote `codes.*` or
+  the tables in "Code numbers by jurisdiction" below.
+- `"FR"` stairs and doors are not sourced (`UnknownCodeValue`).
+- Containers and steel sheds have no whole-building class: compose them
+  from blocks in the project (see their sections).
+
+## Decide jurisdiction, use and storeys before modelling
 
 1. **Jurisdiction** from the prompt's language or place, passed as `code=`:
    EN-US -> `"IBC"` (a one-family house may use `"IRC"`), EN-GB -> `"UK"`,
@@ -39,7 +67,101 @@ show(block)
 State the defaults you chose by name in your answer ("UK general-access
 stair, 16 risers in a dog-leg").
 
-## 2. Numbers you must not guess (quote the profile instead)
+## How Building applies the code: stairs, doors, units, roofs, walls
+
+- **Stairs**: n = ceil(rise / R_max), the shortest going that meets G_min,
+  the 2R + G band and the pitch cap; a half landing (dog-leg: flights side
+  by side, the second climbing back) when the risers-per-flight or 12 ft
+  flight-rise cap is hit. Handrails at the middle of the code band (both
+  sides where the code asks), solid guards round the stair well on the open
+  sides, headroom checked under the flight / landing / slab above.
+- **Doors**: `Opening.door(offset, wall)` with `width=None` is sized from
+  the code: the smallest catalogue leaf (US 18..36 in x 80 in, DIN 18101
+  610..1110 x 1985, UK 762 / 826 x 1981) whose clear width (leaf - 51 mm)
+  meets the minimum, else a leaf sized from it. The wall hole is the leaf +
+  frame + gaps (`door_opening`). A door you size yourself is checked.
+- **Ceilings / corridors**: clear storey height vs 2134 (IRC) / 2286 (IBC
+  egress) / 2300 (UK) / 2400 (DE) / 2200 (FR); corridor 1200 vs IBC 1118 /
+  ADM 1200.
+- **Units**: `units=[...]` (names or `UnitType`) replaces `rooms=`. Each
+  unit is a strip from the south facade to the north corridor: living /
+  kitchen at full depth on the west (front door off the corridor, window on
+  the facade), bedrooms along the facade east of it at their NDSS widths, a
+  hall (>= 1050, ADM's corridor for 775 mm clear doors) joining them to the
+  bath and store by the corridor. Spare width goes to the living rooms;
+  too little raises `ArchitectureError` with the width needed (shallower
+  buildings need wider units for the same GIA). `building.units` lists
+  `UnitPlan`s (label, type, `gia`, rooms); `check()` reports GIA, storage,
+  bedroom area and width, the bath turning circle and every door inside a
+  unit. The plan draws `Flat A · 1b2p · 53.2 m² GIA` tags and the dashed
+  turning circle. `AccessibleBathroom(code)` is the 3D template alone.
+- **Roofs**: `roof="gable" | "hip" | "mansard" | "skillion" | "butterfly"
+  | "flat"`. Gable and hip default to 35 deg (UK plain-tile minimum),
+  skillion and butterfly to 10 deg, mansard 70 deg lower + your
+  `upper_pitch`. A hip needs `width >= depth`. `check()` compares the pitch
+  (both mansard slopes, the flat fall) with the `covering=` minimum for the
+  code's region: a 20 deg plain-tile roof fails in the UK, pick `slate` or
+  raise the pitch. `building.roof.high_side` is the roof height above the
+  wall plate.
+- **Walls**: `wall_stack="uk_cavity"` sets the wall thickness and colour,
+  rounds `width` / `depth` up to the module (`check()` prints asked vs
+  snapped, `building.snapped`) and draws the layer joints in the plan.
+- **Framing**: `framing="wood"` fills `building.framing_schedule` (member,
+  size, spacing, span, allowable, grade, source); floor joists span the
+  short clear width when `storeys >= 2`, rafters the run (depth / 2, the
+  whole depth for a skillion). The members are sized, not drawn.
+
+## Building layout: openings, stair core, corridors, examples
+
+- `Opening.offset` runs along the facade from its left end seen from
+  outside; `storeys=(0,)` restricts an opening (`None` = all).
+- `stair=True` (default) puts the core at the west end when `storeys >= 2`;
+  too little depth raises `ArchitectureError`. A straight core needs
+  `2 x landing + run`, a dog-leg `landing + run + half landing` and twice
+  the width.
+- With a core, `corridor` defaults on: a landing passage beside the stair
+  and a corridor along the north wall, each room (unit) with its own door.
+  `corridor=False` lines the rooms up; the stair-hall door then sits on the
+  bottom landing downstairs and the top landing upstairs.
+- Default openings put the street door where it fits (landing, stair hall,
+  else the widest room) and a window in every room; your own openings must
+  keep clear of the partitions (an interior wall ending in one raises).
+- Roofs sit on a `ROOF_HEEL`; the eave soffit must clear the top window
+  heads by `EAVE_HEAD_CLEARANCE`.
+- Elements alone: `Wall`, `Slab`, `Stair(rise, code, use)`, `Handrail`,
+  `Guard`, `Door`, `GableRoof`, `SkillionRoof`, `HipRoof`, `MansardRoof`,
+  `ButterflyRoof`, `FlatRoof(fall, parapet)`, `Parapet`. Examples:
+  `examples/gable_house.py` (UK), `skillion_house.py` (IRC),
+  `apartment_block_3_storey.py` (UK flats, 1b2p + 2b4p units),
+  `hip_house_cavity_wall.py` (UK cavity, snapped), `flat_roof_parapet_box.py`
+  (1:40 fall, 1100 parapet), `container_cabin_20ft.py` (ISO 1CC shell, framed door + windows),
+  `permit_set_gable_house.py` (UK permit sheets).
+
+## Drawings: elevations, sections, permit sets (`drawings.py`)
+
+- `building.elevation_svg("south" | "east" | "north" | "west")`: walls,
+  floor lines, openings, the roof silhouette (gable, hip, skillion, flat;
+  mansard / butterfly raise), a height chain, an opening chain and level
+  marks. `building.section_svg()`: section A-A across the depth at x = 0,
+  cut slabs and walls filled. Both are SVG in model mm with pens set for
+  the scale (`scale=100`).
+- Pens: ISO 128 series 0.13 .. 2.0 [S40][S41]; line group 0.5 up to A2,
+  0.7 on A1 / A0 (`drawings.PENS`); wide = cut / outline, narrow =
+  dimensions (the 1:2 ratio is unverified).
+- `drawings.fit(extent)` picks the largest scale (1:50, 1:100, 1:200,
+  1:500 [S44]) that fits A4 .. A1 (ISO 216 [S43]) inside the margins and
+  above the title block; never fix the scale yourself (a 50 m shed on A4
+  is 1:200).
+- `building.permit_set(jurisdiction, created_by=, approved_by=,
+  legal_owner=, date_of_issue=)`: the sheets the model can draw, with the
+  eight ISO 7200 fields [S40] and a sheet index: US NCS `A-101` plans /
+  `A-201` elevations / `A-301` section [S45]; FR `PCMI3` coupe / `PCMI5`
+  façades [S46]; DE Grundrisse / Schnitt / Ansichten capped at 1:100 [S49];
+  UK plans / elevations / section with a north point [S50]. `missing` lists
+  what needs site data or text (location plan, plan de masse, Lageplan,
+  notices): say so, never invent them. `Sheet.svg()` is one A-size page.
+
+## Code numbers by jurisdiction (quote these, never guess)
 
 | Rule (2.7 m storey) | IRC house | IBC flats | UK house | UK flats | DE flats |
 |---|---|---|---|---|---|
@@ -116,198 +238,7 @@ beam or wall); UK rafters and DE / FR -> `n/a`. US picks are cross-checked
 with `cadbuildr.architecture.timber.span_check` (install `cadbuildr-architecture[analysis]`);
 a disagreement shows as `n/a`, the code table governs.
 
-### Containers and steel portal frames
-
-| Item | Value |
-|---|---|
-| ISO 668 sizes (L x W x H) | 1D 2991 x 2438 x 2438; 1CC 6058 x 2438 x 2591; 1AA 12192 x 2438 x 2591; 1AAA 12192 x 2438 x 2896; 1EEE 13716 x 2438 x 2896 [S20] |
-| Casting centres S x P | 2787 / 5853 / 11985 / 11985 / 13509 x 2259 [S20] |
-| ISO minimums | internal width 2330, internal height H - 241, door opening 2286 wide, 2566 (HC) / 2261 / 2134 high [S20] |
-| Corner casting | 178 x 162 x 118, top aperture 124 x 63.5 [S27][S28] |
-| Corrugation (default) | 2.0 mm, 209 pitch, 20 deep [S136]; pass `Corrugation(...)` for another maker |
-| Openings | <= 50 % of a wall; framed, steel >= steel removed; never cut posts, rails, castings; segments < 1219 do not count as shear wall [S35] |
-| Pier footing (container) | pier Ø305 on a 965 square footing >= max(965 / 3, 152) thick, 914 below grade (worked example) [S149]; pier 300 above grade is an estimate |
-| Lining | 51 closed-cell foam + 12.5 board inside the corrugation [S151] |
-| Locking bars | Ø27 (makers quote 22..36), cam keeper 127 x 76 x 26 [S150] |
-| Fit-out catalogue | METOD base 600 x 600 x 800 on 80 legs + EKBACKEN 28 = 908 worktop [S143]; Roca The Gap WC 650 x 365 x 790 [S144]; i.life A 55 basin, rim 850 [S145]; Monza 900 quadrant, 1900 glass [S146]; MALM 2090 x 1560, KLIPPAN 1800 x 880 x 660, MELLTORP 1250 x 750 x 740 [S147] |
-| Exterior stair | IRC risers <= 196, goings >= 254, guards 34..38 in on flights (top rail = handrail), 36 in at landings [S6]; 274 deep grating treads [S148] |
-| Trapezoidal sheet | Falk 1000/32 (cover 1000, 32 high, 166.7 pitch) [S138], Spandek 700 / 24 / 175 [S139], LTP45 900 / 43 / 180 [S140]; min pitch 4 deg [S122] |
-| Rainwater | Lindab half-round R125 / R150 gutters, Ø75 / 87 / 100 downpipes [S142]; ridge flashing 200 + 200 legs [S141] |
-| Portal shed | span 15..50 m, pitch 5..10 deg (6 typical), bays 6..8 m, purlins <= 1.8 m, span / eaves 2..5 [S126] |
-| Shed connections | haunch 10 % of the span, rafter-deep; M24 8.8 end plates >= bolt diameter thick (25); holding-down bolts >= M20; bracing in both end bays; flybraces >= 40 x 40 angles [S152]. Bolt gauge 120 / pitch 90, apex plate depth, SHS 60 bracing size and pads 1500 x 1500 x 600 are estimates |
-| Shed slab and doors | ground-bearing slab 150 min, 200 drawn [S153]; roller shutter 75 slats, 75 x 37 guides, >= 230 side room, hood 590 x 520 (read off a drawing, estimate) [S154]; personnel door set 990 x 2095 frame for 1000 x 2100 [S155] |
-
-## 3. How the pieces follow the code
-
-- **Stairs**: n = ceil(rise / R_max), the shortest going that meets G_min,
-  the 2R + G band and the pitch cap; a half landing (dog-leg: flights side
-  by side, the second climbing back) when the risers-per-flight or 12 ft
-  flight-rise cap is hit. Handrails at the middle of the code band (both
-  sides where the code asks), solid guards round the stair well on the open
-  sides, headroom checked under the flight / landing / slab above.
-- **Doors**: `Opening.door(offset, wall)` with `width=None` is sized from
-  the code: the smallest catalogue leaf (US 18..36 in x 80 in, DIN 18101
-  610..1110 x 1985, UK 762 / 826 x 1981) whose clear width (leaf - 51 mm)
-  meets the minimum, else a leaf sized from it. The wall hole is the leaf +
-  frame + gaps (`door_opening`). A door you size yourself is checked.
-- **Ceilings / corridors**: clear storey height vs 2134 (IRC) / 2286 (IBC
-  egress) / 2300 (UK) / 2400 (DE) / 2200 (FR); corridor 1200 vs IBC 1118 /
-  ADM 1200.
-- **Units**: `units=[...]` (names or `UnitType`) replaces `rooms=`. Each
-  unit is a strip from the south facade to the north corridor: living /
-  kitchen at full depth on the west (front door off the corridor, window on
-  the facade), bedrooms along the facade east of it at their NDSS widths, a
-  hall (>= 1050, ADM's corridor for 775 mm clear doors) joining them to the
-  bath and store by the corridor. Spare width goes to the living rooms;
-  too little raises `ArchitectureError` with the width needed (shallower
-  buildings need wider units for the same GIA). `building.units` lists
-  `UnitPlan`s (label, type, `gia`, rooms); `check()` reports GIA, storage,
-  bedroom area and width, the bath turning circle and every door inside a
-  unit. The plan draws `Flat A · 1b2p · 53.2 m² GIA` tags and the dashed
-  turning circle. `AccessibleBathroom(code)` is the 3D template alone.
-- **Roofs**: `roof="gable" | "hip" | "mansard" | "skillion" | "butterfly"
-  | "flat"`. Gable and hip default to 35 deg (UK plain-tile minimum),
-  skillion and butterfly to 10 deg, mansard 70 deg lower + your
-  `upper_pitch`. A hip needs `width >= depth`. `check()` compares the pitch
-  (both mansard slopes, the flat fall) with the `covering=` minimum for the
-  code's region: a 20 deg plain-tile roof fails in the UK, pick `slate` or
-  raise the pitch. `building.roof.high_side` is the roof height above the
-  wall plate.
-- **Walls**: `wall_stack="uk_cavity"` sets the wall thickness and colour,
-  rounds `width` / `depth` up to the module (`check()` prints asked vs
-  snapped, `building.snapped`) and draws the layer joints in the plan.
-- **Containers**: `ContainerShell(size, openings)`; south = the -Y long
-  side, the doors on the east end (an east opening needs `doors=False`).
-  `ContainerOpening.window(offset, wall, width, height, sill)` /
-  `.door(offset, wall)`: `offset` is the centre from the wall's left end
-  seen from outside, `sill` above the floor. Each opening gets the lightest
-  `cadbuildr.architecture.steel` hollow section (jambs + head, + sill for windows) whose
-  two jambs replace the sheet removed; over 50 % of a wall, or a cut into a
-  post or rail, raises `ContainerError`. `check()` lists internal width,
-  door opening, every frame, the opening share and the shortest solid
-  segment. A whole container building is one
-  `ContainerCluster(size, boxes, levels, openings={(box, level): [...]},
-  rooms={(box, level): name}, furnishings={(box, level): items or
-  fn(xi, yi)}, plinth, roof, ceiling, insulation, envelope, code,
-  before_grade=fn(cluster) -> pad extension)`: it builds, lines, glazes,
-  furnishes, founds and roofs every box; `cluster.room(box, level)` is a
-  room frame (origin on the finished floor, half sizes `xi` / `yi`,
-  `height`), `cluster.wall_start(box, level, "N", s)` the `ground`
-  arguments for a woodworking `FittedRun` / straight `Kitchen` backed on a
-  lined wall; `cluster.check()` adds per named room the ceiling height,
-  glazed and openable area against the floor area (IRC R303.1 8 % / 4 %,
-  UK ADF purge 1/20, DE 1/8), the entrance door width and the envelope
-  U-values (`thermal.container_envelope`, UK ADL limits); `floor_plan_svg`
-  and `permit_set(code)` draw it. Insulating the roof outside
-  (`ceiling=False`) keeps a 20 ft box at its full 2350 mm inside, over the
-  UK 2300 minimum; a lined ceiling is not. The blocks below stay available
-  for other arrangements: `stack_origin(size, box, level, boxes, plinth)` gives a box's
-  origin side by side along Y and casting on casting;
-  `build_shell(asm, size, origin, openings, tag=, roof_sheet=)` adds one
-  box and returns its `ShellPlan` (frames, findings, `floor_top`); the
-  walls between boxes stay (join boxes with
-  `ContainerOpening.passage(offset, wall)`, a framed doorway). Then
-  `line_shell(asm, plan, ceiling, insulation=)` (insulation + board on
-  every wall and the ceiling; returns the room edge), `fill_openings(asm, plan)` (a
-  `GlazedWindow` / `EntranceDoor` in every window / door),
-  `furnish(asm, plan, items, inner)` (items backed on a wall
-  `"N"|"S"|"W"|"E"`, a `"table"` at (x, y), or a `"partition"` with a
-  door gap), `pier_foundation(asm, size, boxes, plinth)` (a `PierFooting`
-  per casting line), `grade_pad(asm, size, boxes, south_extra)` and
-  `mono_roof(asm, size, boxes, z_top)` (`ROOF_PITCH` 5 deg, falling north,
-  with flashings, gutter, downpipes; check it with
-  `roofs.check_covering`). Fit-out parts work alone
-  too (`fitout.KitchenRun`, `WC`, `BasinSet`, `Shower`, `Bed`, `Sofa`,
-  `DiningTable`, `ExteriorStair`, `PierFooting`; `cladding.TrapezoidalSheet`,
-  `RidgeCap`, `HalfRoundGutter`, `Downpipe`): place them with
-  `asm.ground(item, at=..., z_axis=(0, 0, 1), x_axis=...)`, their +Y
-  then faces into the room.
-- **Steel portal-frame blocks** (`sheds`): there is no whole shed in the
-  library; a project composes its own (bay layout, braced bays, door
-  positions, cut-away bays). `PortalGeometry(span, eaves, pitch, column,
-  rafter)` carries the centre-line geometry (`rise`, `slope`,
-  `rafter_underside(x)`, `sheet_bed(x, purlin_depth)`, `frame()` = a
-  `steel.PitchedPortalFrame` for the ULS / SLS `report()`). Each
-  `place_*(asm, g, ...)` adds named parts and returns what it placed:
-  `place_portal_frame` (columns, base plates, rafters on one grid line),
-  `place_purlins` / `place_side_rails` (`PurlinLayout` / `RailLayout`),
-  `place_gable_rails` (split round a door), `place_frame_connections`
-  (haunches, eaves / apex end plates, M24 bolts), `place_flybraces`,
-  `place_roof_bracing` / `place_wall_bracing` (X-bracing in one bay, SHS
-  60 since P397 gives no size), `place_roller_shutter` (framed, returns
-  the `ShutterOpening`), `place_personnel_door`, `clad_wall`,
-  `clad_gable`, `roof_eaves` + `clad_roof_slope`, `place_rooflight`,
-  `place_ridge_cap`, `place_gutter` (R150 + Ø100 downpipes). Parts:
-  `SlabAndPads`, `AnchorBolts`, `FrameConnections`, `Bolts`, `Angle`,
-  `RollerShutterCurtain`, `RollerShutterFrame`.
-  `portal_rules_of_thumb(span, eaves, pitch, bay, purlin_spacing)` screens
-  the rules of thumb; `grid_plan_svg(span, bays, bay, pitch,
-  purlin_spacing)` draws grid lines 1.. / A B, columns, purlins and bay /
-  span dimensions. Worked project: `cadbuildr/steel-portal-shed`.
-- **Framing**: `framing="wood"` fills `building.framing_schedule` (member,
-  size, spacing, span, allowable, grade, source); floor joists span the
-  short clear width when `storeys >= 2`, rafters the run (depth / 2, the
-  whole depth for a skillion). The members are sized, not drawn.
-
-## 4. Drawings (`drawings.py`)
-
-- `building.elevation_svg("south" | "east" | "north" | "west")`: walls,
-  floor lines, openings, the roof silhouette (gable, hip, skillion, flat;
-  mansard / butterfly raise), a height chain, an opening chain and level
-  marks. `building.section_svg()`: section A-A across the depth at x = 0,
-  cut slabs and walls filled. Both are SVG in model mm with pens set for
-  the scale (`scale=100`).
-- Pens: ISO 128 series 0.13 .. 2.0 [S40][S41]; line group 0.5 up to A2,
-  0.7 on A1 / A0 (`drawings.PENS`); wide = cut / outline, narrow =
-  dimensions (the 1:2 ratio is unverified).
-- `drawings.fit(extent)` picks the largest scale (1:50, 1:100, 1:200,
-  1:500 [S44]) that fits A4 .. A1 (ISO 216 [S43]) inside the margins and
-  above the title block; never fix the scale yourself (a 50 m shed on A4
-  is 1:200).
-- `building.permit_set(jurisdiction, created_by=, approved_by=,
-  legal_owner=, date_of_issue=)`: the sheets the model can draw, with the
-  eight ISO 7200 fields [S40] and a sheet index: US NCS `A-101` plans /
-  `A-201` elevations / `A-301` section [S45]; FR `PCMI3` coupe / `PCMI5`
-  façades [S46]; DE Grundrisse / Schnitt / Ansichten capped at 1:100 [S49];
-  UK plans / elevations / section with a north point [S50]. `missing` lists
-  what needs site data or text (location plan, plan de masse, Lageplan,
-  notices): say so, never invent them. `Sheet.svg()` is one A-size page.
-
-## 4b. Checks: read them, fix inputs
-
-`Building(...)` raises `CodeError` listing every failed rule; fix it by
-changing inputs (width, storey height, `code`, `use`, door widths), never by
-moving parts. `strict=False` builds anyway so you can show the failure.
-`[n/a ]` lines are rules with no published source: report them as
-unverified, do not invent a number.
-
-## 5. Layout notes
-
-- `Opening.offset` runs along the facade from its left end seen from
-  outside; `storeys=(0,)` restricts an opening (`None` = all).
-- `stair=True` (default) puts the core at the west end when `storeys >= 2`;
-  too little depth raises `ArchitectureError`. A straight core needs
-  `2 x landing + run`, a dog-leg `landing + run + half landing` and twice
-  the width.
-- With a core, `corridor` defaults on: a landing passage beside the stair
-  and a corridor along the north wall, each room (unit) with its own door.
-  `corridor=False` lines the rooms up; the stair-hall door then sits on the
-  bottom landing downstairs and the top landing upstairs.
-- Default openings put the street door where it fits (landing, stair hall,
-  else the widest room) and a window in every room; your own openings must
-  keep clear of the partitions (an interior wall ending in one raises).
-- Roofs sit on a `ROOF_HEEL`; the eave soffit must clear the top window
-  heads by `EAVE_HEAD_CLEARANCE`.
-- Elements alone: `Wall`, `Slab`, `Stair(rise, code, use)`, `Handrail`,
-  `Guard`, `Door`, `GableRoof`, `SkillionRoof`, `HipRoof`, `MansardRoof`,
-  `ButterflyRoof`, `FlatRoof(fall, parapet)`, `Parapet`. Examples:
-  `examples/gable_house.py` (UK), `skillion_house.py` (IRC),
-  `apartment_block_3_storey.py` (UK flats, 1b2p + 2b4p units),
-  `hip_house_cavity_wall.py` (UK cavity, snapped), `flat_roof_parapet_box.py`
-  (1:40 fall, 1100 parapet), `container_cabin_20ft.py` (ISO 1CC shell, framed door + windows),
-  `permit_set_gable_house.py` (UK permit sheets).
-
-## 6. Framed construction elements (`cadbuildr.architecture.construction`)
+## Framed construction elements (`cadbuildr.architecture.construction`)
 
 The element-level API (the whole of cadbuildr-architecture 0.1.0): stud
 frames, real door and window units, rafters, grids and levels, slabs,
@@ -435,7 +366,105 @@ r.area, r.volume, r.counted_area, r.issues()     # R304 / R305 / R310
 - `ArchPart.volume` / `.box` / `.mass` / `__bom__()` are exact for the solids built.
 - Code issues are checks, not errors: a non-compliant design builds and `check()` explains.
 
-## 7. Structural timber (`cadbuildr.architecture.timber`)
+## Container homes: `ContainerShell` and blocks
+
+`ContainerShell(size, openings)` is a real ISO 668 container; south = the -Y long
+side, the doors on the east end (an east opening needs `doors=False`).
+`ContainerOpening.window(offset, wall, width, height, sill)` /
+`.door(offset, wall)`: `offset` is the centre from the wall's left end
+seen from outside, `sill` above the floor. Each opening gets the lightest
+`cadbuildr.architecture.steel` hollow section (jambs + head, + sill for windows) whose
+two jambs replace the sheet removed; over 50 % of a wall, or a cut into a
+post or rail, raises `ContainerError`. `check()` lists internal width,
+door opening, every frame, the opening share and the shortest solid
+segment. A whole container building is one
+`ContainerCluster(size, boxes, levels, openings={(box, level): [...]},
+rooms={(box, level): name}, furnishings={(box, level): items or
+fn(xi, yi)}, plinth, roof, ceiling, insulation, envelope, code,
+before_grade=fn(cluster) -> pad extension)`: it builds, lines, glazes,
+furnishes, founds and roofs every box; `cluster.room(box, level)` is a
+room frame (origin on the finished floor, half sizes `xi` / `yi`,
+`height`), `cluster.wall_start(box, level, "N", s)` the `ground`
+arguments for a woodworking `FittedRun` / straight `Kitchen` backed on a
+lined wall; `cluster.check()` adds per named room the ceiling height,
+glazed and openable area against the floor area (IRC R303.1 8 % / 4 %,
+UK ADF purge 1/20, DE 1/8), the entrance door width and the envelope
+U-values (`thermal.container_envelope`, UK ADL limits); `floor_plan_svg`
+and `permit_set(code)` draw it. Insulating the roof outside
+(`ceiling=False`) keeps a 20 ft box at its full 2350 mm inside, over the
+UK 2300 minimum; a lined ceiling is not. The blocks below stay available
+for other arrangements: `stack_origin(size, box, level, boxes, plinth)` gives a box's
+origin side by side along Y and casting on casting;
+`build_shell(asm, size, origin, openings, tag=, roof_sheet=)` adds one
+box and returns its `ShellPlan` (frames, findings, `floor_top`); the
+walls between boxes stay (join boxes with
+`ContainerOpening.passage(offset, wall)`, a framed doorway). Then
+`line_shell(asm, plan, ceiling, insulation=)` (insulation + board on
+every wall and the ceiling; returns the room edge), `fill_openings(asm, plan)` (a
+`GlazedWindow` / `EntranceDoor` in every window / door),
+`furnish(asm, plan, items, inner)` (items backed on a wall
+`"N"|"S"|"W"|"E"`, a `"table"` at (x, y), or a `"partition"` with a
+door gap), `pier_foundation(asm, size, boxes, plinth)` (a `PierFooting`
+per casting line), `grade_pad(asm, size, boxes, south_extra)` and
+`mono_roof(asm, size, boxes, z_top)` (`ROOF_PITCH` 5 deg, falling north,
+with flashings, gutter, downpipes; check it with
+`roofs.check_covering`). Fit-out parts work alone
+too (`fitout.KitchenRun`, `WC`, `BasinSet`, `Shower`, `Bed`, `Sofa`,
+`DiningTable`, `ExteriorStair`, `PierFooting`; `cladding.TrapezoidalSheet`,
+`RidgeCap`, `HalfRoundGutter`, `Downpipe`): place them with
+`asm.ground(item, at=..., z_axis=(0, 0, 1), x_axis=...)`, their +Y
+then faces into the room.
+
+| Item | Value |
+|---|---|
+| ISO 668 sizes (L x W x H) | 1D 2991 x 2438 x 2438; 1CC 6058 x 2438 x 2591; 1AA 12192 x 2438 x 2591; 1AAA 12192 x 2438 x 2896; 1EEE 13716 x 2438 x 2896 [S20] |
+| Casting centres S x P | 2787 / 5853 / 11985 / 11985 / 13509 x 2259 [S20] |
+| ISO minimums | internal width 2330, internal height H - 241, door opening 2286 wide, 2566 (HC) / 2261 / 2134 high [S20] |
+| Corner casting | 178 x 162 x 118, top aperture 124 x 63.5 [S27][S28] |
+| Corrugation (default) | 2.0 mm, 209 pitch, 20 deep [S136]; pass `Corrugation(...)` for another maker |
+| Openings | <= 50 % of a wall; framed, steel >= steel removed; never cut posts, rails, castings; segments < 1219 do not count as shear wall [S35] |
+| Pier footing (container) | pier Ø305 on a 965 square footing >= max(965 / 3, 152) thick, 914 below grade (worked example) [S149]; pier 300 above grade is an estimate |
+| Lining | 51 closed-cell foam + 12.5 board inside the corrugation [S151] |
+| Locking bars | Ø27 (makers quote 22..36), cam keeper 127 x 76 x 26 [S150] |
+| Fit-out catalogue | METOD base 600 x 600 x 800 on 80 legs + EKBACKEN 28 = 908 worktop [S143]; Roca The Gap WC 650 x 365 x 790 [S144]; i.life A 55 basin, rim 850 [S145]; Monza 900 quadrant, 1900 glass [S146]; MALM 2090 x 1560, KLIPPAN 1800 x 880 x 660, MELLTORP 1250 x 750 x 740 [S147] |
+| Exterior stair | IRC risers <= 196, goings >= 254, guards 34..38 in on flights (top rail = handrail), 36 in at landings [S6]; 274 deep grating treads [S148] |
+| Trapezoidal sheet | Falk 1000/32 (cover 1000, 32 high, 166.7 pitch) [S138], Spandek 700 / 24 / 175 [S139], LTP45 900 / 43 / 180 [S140]; min pitch 4 deg [S122] |
+| Rainwater | Lindab half-round R125 / R150 gutters, Ø75 / 87 / 100 downpipes [S142]; ridge flashing 200 + 200 legs [S141] |
+
+## Steel portal-frame sheds (`sheds` blocks)
+
+There is no whole shed in the
+library; a project composes its own (bay layout, braced bays, door
+positions, cut-away bays). `PortalGeometry(span, eaves, pitch, column,
+rafter)` carries the centre-line geometry (`rise`, `slope`,
+`rafter_underside(x)`, `sheet_bed(x, purlin_depth)`, `frame()` = a
+`steel.PitchedPortalFrame` for the ULS / SLS `report()`). Each
+`place_*(asm, g, ...)` adds named parts and returns what it placed:
+`place_portal_frame` (columns, base plates, rafters on one grid line),
+`place_purlins` / `place_side_rails` (`PurlinLayout` / `RailLayout`),
+`place_gable_rails` (split round a door), `place_frame_connections`
+(haunches, eaves / apex end plates, M24 bolts), `place_flybraces`,
+`place_roof_bracing` / `place_wall_bracing` (X-bracing in one bay, SHS
+60 since P397 gives no size), `place_roller_shutter` (framed, returns
+the `ShutterOpening`), `place_personnel_door`, `clad_wall`,
+`clad_gable`, `roof_eaves` + `clad_roof_slope`, `place_rooflight`,
+`place_ridge_cap`, `place_gutter` (R150 + Ø100 downpipes). Parts:
+`SlabAndPads`, `AnchorBolts`, `FrameConnections`, `Bolts`, `Angle`,
+`RollerShutterCurtain`, `RollerShutterFrame`.
+`portal_rules_of_thumb(span, eaves, pitch, bay, purlin_spacing)` screens
+the rules of thumb; `grid_plan_svg(span, bays, bay, pitch,
+purlin_spacing)` draws grid lines 1.. / A B, columns, purlins and bay /
+span dimensions. Worked project: `cadbuildr/steel-portal-shed`.
+
+| Item | Value |
+|---|---|
+| Portal shed | span 15..50 m, pitch 5..10 deg (6 typical), bays 6..8 m, purlins <= 1.8 m, span / eaves 2..5 [S126] |
+| Shed connections | haunch 10 % of the span, rafter-deep; M24 8.8 end plates >= bolt diameter thick (25); holding-down bolts >= M20; bracing in both end bays; flybraces >= 40 x 40 angles [S152]. Bolt gauge 120 / pitch 90, apex plate depth, SHS 60 bracing size and pads 1500 x 1500 x 600 are estimates |
+| Shed slab and doors | ground-bearing slab 150 min, 200 drawn [S153]; roller shutter 75 slats, 75 x 37 guides, >= 230 side room, hood 590 x 520 (read off a drawing, estimate) [S154]; personnel door set 990 x 2095 frame for 1000 x 2100 [S155] |
+
+Cladding sheets and rainwater sizes: see the container table above.
+
+## Structural timber (`cadbuildr.architecture.timber`)
 
 Needs the analysis extra: `pip install "cadbuildr-architecture[analysis]"`.
 
@@ -521,7 +550,7 @@ print(stud_check(DimensionalLumber(size="45x145mm", length=2600, grade="C24"), 1
 - The deck is checked member by member (simply supported joists ledger → beam);
   it is not one FE model.
 
-## 8. Structural steel (`cadbuildr.architecture.steel`)
+## Structural steel (`cadbuildr.architecture.steel`)
 
 Needs the analysis extra: `pip install "cadbuildr-architecture[analysis]"`.
 
@@ -627,7 +656,7 @@ print(pf.report().to_text())   # same analysis + screening report as PortalFrame
 - Bolt / weld checks are EN 1993-1-8 screening (shear, bearing, simplified weld method);
   no block tearing, prying, slip or bolt tension. Spacing limits (Table 3.3) raise `ValueError`.
 
-## 9. Not yet (say so instead of inventing)
+## Not yet (say so instead of inventing)
 
 Units on more than one storey (maisonettes), unit kitchens / fittings,
 DE / FR accessible bathrooms, bedroom egress-window sizing, a sourced

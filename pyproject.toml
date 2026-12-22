@@ -10,7 +10,7 @@ authors = [
 ]
 dependencies = [
     "cadbuildr-foundation>=0.4.1,<0.5.0",
-    "numpy>=2.2.6,<3.0.0",
+    "numpy>=2.0,<3.0.0",
 ]
 
 # cadbuildr.architecture.timber and .steel build their analysis models with
