@@ -1,6 +1,7 @@
 """Riveted members: piece lists, rivet positions, geometry and catalogue."""
 
 import math
+from collections import Counter
 
 import pytest
 
@@ -179,6 +180,30 @@ def test_light_drawing_follows_the_lacing():
         mid = tuple(bar.origin[k] + (x0 + x1) / 2 * bar.x[k] + bar.length / 2 * bar.z[k] for k in range(3))
         assert any(b.contains(mid) for b in bands)
     light = rv.member_part(m, light=True)
-    assert len(light.operations) == 8
+    assert len(light.operations) == 1
     assert light.mass_kg == pytest.approx(m.mass_kg()) and light.rivet_count == m.rivet_count
     assert show_dag(light)
+
+
+@pytest.mark.parametrize(
+    "outline",
+    [
+        [(0, 0), (80, 0), (80, 10), (10, 10), (10, 80), (0, 80)],
+        [(0, 0), (0, 40), (90, 40), (90, 0)],  # clockwise
+        [(math.cos(a / 5) * r, math.sin(a / 5) * r) for r, t in ((500, 1), (450, -1)) for a in range(8)[::t]],
+    ],
+)
+def test_light_mesh_is_closed_and_keeps_the_volume(outline):
+    piece = rv.members.Piece(
+        "x", tuple((float(x), float(y)) for x, y in outline), 700.0, 700.0, (5.0, 6.0, 7.0), (0.0, 0.6, 0.8), (1.0, 0.0, 0.0)
+    )
+    v, f = rv.parts.light_mesh([piece])
+    edges = Counter()
+    volume = 0.0
+    for a, b, c in f:
+        p, q, r = ([round(x, 4) for x in v[i]] for i in (a, b, c))
+        volume += sum(p[i] * (q[i - 2] * r[i - 1] - q[i - 1] * r[i - 2]) for i in range(3)) / 6
+        for s, e in ((p, q), (q, r), (r, p)):
+            edges[tuple(s), tuple(e)] += 1
+    assert all(n == 1 and edges[e, s] == 1 for (s, e), n in edges.items())
+    assert volume == pytest.approx(piece.area * piece.length, rel=1e-5)

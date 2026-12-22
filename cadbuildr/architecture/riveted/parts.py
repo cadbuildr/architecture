@@ -14,6 +14,7 @@ from cadbuildr.foundation import (
     Extrusion,
     Lathe,
     Line,
+    MeshBody,
     Part,
     Point,
     Sketch,
@@ -28,6 +29,7 @@ from .members import (
     Member,
     Piece,
     _add,
+    _cross,
     _dot,
     _unit,
     angle_piece,
@@ -94,6 +96,55 @@ def _extrude(p: Part, piece: Piece) -> None:
     p.add_operation(Extrusion(pencil.close(), float(piece.length)))
 
 
+def _triangles(profile) -> list[tuple[int, int, int]]:
+    """Ear clipping of a simple outline that runs counter-clockwise."""
+
+    def turn(a, b, c):
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+    left, out = list(range(len(profile))), []
+    while len(left) > 3:
+        for k, j in enumerate(left):
+            i, m = left[k - 1], left[(k + 1) % len(left)]
+            a, b, c = profile[i], profile[j], profile[m]
+            if turn(a, b, c) <= 1e-9:
+                continue
+            others = (profile[n] for n in left if n not in (i, j, m))
+            if any(turn(a, b, q) >= 0 and turn(b, c, q) >= 0 and turn(c, a, q) >= 0 for q in others):
+                continue
+            out.append((i, j, m))
+            del left[k]
+            break
+        else:  # only straight corners are left: they add no area
+            return out
+    return [*out, tuple(left)]
+
+
+def light_mesh(pieces: Sequence[Piece]) -> tuple[list, list]:
+    """Vertices and triangles of all pieces, each closed on its own, nothing
+    merged. Every face has its own corners, so shading keeps edges sharp."""
+    vertices: list = []
+    faces: list = []
+    for piece in pieces:
+        ring = zip(piece.profile, piece.profile[1:] + piece.profile[:1])
+        area = sum(a[0] * b[1] - b[0] * a[1] for a, b in ring)
+        flat = [(float(x), float(y)) for x, y in (piece.profile if area > 0 else piece.profile[::-1])]
+        flat = [q for i, q in enumerate(flat) if math.dist(q, flat[i - 1]) > 1e-6]
+        y_dir, rise = _cross(piece.z, piece.x), tuple(piece.length * c for c in piece.z)
+        foot = [_add(_add(piece.origin, piece.x, u), y_dir, v) for u, v in flat]
+        head = [_add(q, rise) for q in foot]
+        caps = _triangles(flat)
+        n = len(vertices)
+        vertices += foot + head
+        faces += [(n + a, n + c, n + b) for a, b, c in caps]
+        faces += [(n + len(foot) + a, n + len(foot) + b, n + len(foot) + c) for a, b, c in caps]
+        for i in range(len(foot)):
+            j, n = (i + 1) % len(foot), len(vertices)
+            vertices += [foot[i], foot[j], head[j], head[i]]
+            faces += [(n, n + 1, n + 2), (n, n + 2, n + 3)]
+    return vertices, faces
+
+
 class MemberPart(Part):
     """Base of the built-up members: one part holding every piece.
 
@@ -106,11 +157,14 @@ class MemberPart(Part):
     def _build(self, member: Member, color: str = IRON, light: bool = False) -> None:
         self.member = member
         self.length = float(member.length)
-        for piece in (light and member.light) or member.pieces:
+        if light:
+            v, f = light_mesh(member.light or member.pieces)
+            self.add_operation(MeshBody.from_arrays(v, f, "light drawing"))
+            self.paint(color, transparency=0.0)
+            return
+        for piece in member.pieces:
             _extrude(self, piece)
         self.paint(color, transparency=0.0)
-        if light:
-            return
         self.add_anchor(make_anchor("start", (0.0, 0.0, 0.0)))
         a = self.add_anchor(make_anchor("end_a", (0.0, 0.0, 0.0), z_down=True))
         b = self.add_anchor(make_anchor("end_b", (0.0, 0.0, self.length)))
@@ -131,8 +185,8 @@ def member_part(
 ) -> MemberPart:
     """One part from any :class:`Member`, for members outside the catalogue.
 
-    ``light`` draws ``member.light`` (when it has one) and leaves the anchors
-    out: about a tenth of the model data, for structures of thousands."""
+    ``light`` draws ``member.light`` (when it has one) as one mesh, without
+    anchors or CAD faces: for structures of thousands of members."""
     p = MemberPart()
     p._build(member, color, light)
     p.name = name or member.kind.replace(" ", "_")
