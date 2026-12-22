@@ -655,8 +655,8 @@ show(detail_assembly(box_column(1200)))  # every plate, hole and rivet
 | Lattice strut, diagonal, truss chord | `lattice_girder` (`faces=` to lace some sides, `crossed=True` for X lacing) |
 | Box chord or column | `box_column` (`plies=` stacked plates, `laced=` for laced sides) |
 | Floor beam, riveted I girder | `plate_girder` |
-| Joint plate of any outline | `gusset` (refuses rivets under 1.2 d0 from an edge [S136]) |
-| Rivet | `StructuralRivet`, 10 to 36 mm, DIN 124 heads [S135]; under 10 mm use stdlib `SolidRivet` |
+| Joint plate of any outline | `gusset` (refuses rivets under 1.2 d0 from an edge [S231]) |
+| Rivet | `StructuralRivet`, 10 to 36 mm, DIN 124 heads [S230]; under 10 mm use stdlib `SolidRivet` |
 
 - A large structure: `member_part` + `place`, and count rivets with `Tally`.
   Do not draw rivets for it. A joint: `detail_assembly`. From about a

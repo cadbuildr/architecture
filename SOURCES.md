@@ -164,5 +164,5 @@ is reported `n/a` by `check()`.
 - [S132] Baunetz Wissen, Brettschichtholz: https://www.baunetzwissen.de/holz/fachwissen/konstruktionselemente/traeger-allgemein-und-aus-brettschichtholz-6979141
 - [S133] USDA S475: https://wood.tcaup.umich.edu/lectures/2021/S475.pdf
 - [S134] APA glulam beam design tables: https://www.apawood.org/guides-tools-training/technical-document-library/technical-guides/glued-laminated-beam-design-tables/
-- [S135] DIN 124:2011 round head rivets, head sizes (secondary): https://fasten.it/en/Norms/Norm/DIN%20124
-- [S136] EN 1993-1-8:2005 Table 3.3, minimum end, edge and spacing distances of bolts and rivets: https://www.phd.eng.br/wp-content/uploads/2015/12/en.1993.1.8.2005-1.pdf
+- [S230] DIN 124:2011 round head rivets, head sizes (secondary): https://fasten.it/en/Norms/Norm/DIN%20124
+- [S231] EN 1993-1-8:2005 Table 3.3, minimum end, edge and spacing distances of bolts and rivets: https://www.phd.eng.br/wp-content/uploads/2015/12/en.1993.1.8.2005-1.pdf
