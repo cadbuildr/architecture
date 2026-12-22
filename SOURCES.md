@@ -164,3 +164,8 @@ is reported `n/a` by `check()`.
 - [S132] Baunetz Wissen, Brettschichtholz: https://www.baunetzwissen.de/holz/fachwissen/konstruktionselemente/traeger-allgemein-und-aus-brettschichtholz-6979141
 - [S133] USDA S475: https://wood.tcaup.umich.edu/lectures/2021/S475.pdf
 - [S134] APA glulam beam design tables: https://www.apawood.org/guides-tools-training/technical-document-library/technical-guides/glued-laminated-beam-design-tables/
+- [S220] ISO 7465:1983 (Tables 1-2) and ISO 7465:2007, lift guide rails, previews: https://cdn.standards.iteh.ai/samples/14200/67a3ed2a19a947c3b544570dc4b4f08f/ISO-7465-1983.pdf and https://cdn.standards.iteh.ai/samples/43008/fcc0cc531b5d4f5e8e8e0ddbde0cb222/ISO-7465-2007.pdf
+- [S221] Remer, elevator wire ropes to EN 12385-5: https://res.cloudinary.com/expometals/raw/upload/v1658134837/companies/remer-srl/docs/elevatorwireropes.pdf
+- [S222] ASME A17.1-2004, safety code for elevators, scanned text (check the edition in force): https://archive.org/stream/gov.law.asme.a17.1.2004/asme.a17.1.2004_djvu.txt
+- [S223] California Title 8, elevator safety orders, sections 3030 (rails), 3031 (buffers), 3042 (ropes): https://dir.ca.gov/title8/3030.html and https://www.dir.ca.gov/Title8/3042.html
+- [S224] thyssenkrupp Elevator, product guide 2018: https://static1.squarespace.com/static/55e3a7a7e4b05581cf815c14/t/5c3297ecc2241ba8a7133a1b/1546819583700/thy-11646-Elevator-Product-Guide-2018.pdf

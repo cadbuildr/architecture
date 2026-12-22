@@ -4,6 +4,18 @@ All notable changes to `cadbuildr-architecture` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `elevators`: traction elevators from guide rails to machine: `ElevatorSpec`
+  with screening checks (ASME A17.1, California Title 8), `car`,
+  `counterweight`, `machine`, `entrance`, `Elevator` over a list of stops,
+  `BankLayout` / `Bank` for groups round a lobby, single and double deck.
+- `kit`: `Piece` and `Tree` for very large assemblies: many equal members per
+  part, counted lines with the rule they follow from, indented bill of
+  materials.
+
 ## [0.3.0] - 2026-12-19
 
 ### Added

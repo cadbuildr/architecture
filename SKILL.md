@@ -641,3 +641,28 @@ shed connections (bolt layout and pad sizes are estimates, not checked),
 mansard / butterfly elevations, PDF output, site / location plans, quarter-landing / spiral stairs, handrail
 extensions, French stair and door rules, DIN handrail and guard heights,
 the IRC egress-door width.
+
+## Elevators and very large assemblies
+
+`cadbuildr.architecture.elevators` builds a traction elevator from its landing
+heights; never draw a car as a box in a shaft.
+
+```python
+from cadbuildr.architecture.elevators import Bank, BankLayout, ElevatorSpec
+
+spec = ElevatorSpec(duty=1588, speed=5.0)          # kg, m/s; sizes in mm
+bank = Bank(BankLayout(cars=8, spec=spec), stops=[0, 4200, 7700, 11200])
+assert all(r["ok"] for r in bank.elevator.check())  # rope safety, sheave, rails, clearances
+show(bank.assembly())
+```
+
+- Origin of an elevator: car centre in plan, z = 0 at the lowest landing, doors
+  to +Y, counterweight behind at -Y. A bank is centred on its lobby.
+- `decks=2, deck_pitch=` stacks two cabs in one sling.
+- Numbers in `ESTIMATED` have no published source: say so when you use them.
+
+`cadbuildr.architecture.kit` is for assemblies with thousands of members:
+`Piece.prisms` draws equal members of one floor as one extrusion,
+`Piece.members` draws bracing with any direction as one mesh, and
+`Tree.count(pn, description, qty, basis)` adds rivets and bolts to the bill of
+materials without drawing them. `Tree.bom()` gives the indented rows.
