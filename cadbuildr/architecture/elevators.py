@@ -10,13 +10,15 @@ stand at -X and +X.
 
 ``ElevatorSpec`` holds the sizes; ``check()`` screens rope safety factor,
 sheave ratio, balance and clearances. ``ESTIMATED`` names every proportion of
-this module that has no published source.
+this module that has no published source. Equal components are built once
+and shared between elevators: place them, do not change them.
 """
 
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Dict, List, Sequence, Tuple
 
 from .kit import Piece, Tree, angle_outline, i_outline, rect
@@ -41,6 +43,9 @@ ROPES_MIN = 3  # ASME A17.1 2.20.4 [S222]
 #: passenger service: ASME A17.1 Tables 2.20.3 / 2.22.4.1 [S222][S223].
 ROPE_SAFETY = ((0.5, 7.95), (1.0, 8.6), (1.5, 9.2), (2.0, 9.75), (2.5, 10.25), (3.0, 10.7), (3.5, 11.0), (5.0, 11.55), (7.0, 11.9))
 OIL_STROKE = ((1.0, 65.0), (1.5, 155.0), (2.0, 270.0), (2.5, 432.0), (3.0, 629.0), (3.5, 845.0), (5.0, 1740.0))
+
+
+PIT_MIN = 1200.0  # least depth that takes the buffers drawn by ``pit``
 
 
 def by_speed(table: Sequence[Tuple[float, float]], v: float) -> float:
@@ -150,6 +155,7 @@ def rail_outline(kind: str) -> List[Tuple[float, float]]:
     return [(-b1 / 2, 0), (b1 / 2, 0), (b1 / 2, g), (c / 2, g), (c / 2, h - n), (k / 2, h - n), (k / 2, h), (-k / 2, h), (-k / 2, h - n), (-c / 2, h - n), (-c / 2, g), (-b1 / 2, g)]
 
 
+@lru_cache(maxsize=256)
 def rail_run(kind: str, z0: float, z1: float, name: str) -> Tree:
     """One rail line: rails butted on fishplates, brackets counted. Local +Y
     is the blade direction."""
@@ -165,23 +171,28 @@ def rail_run(kind: str, z0: float, z1: float, name: str) -> Tree:
     return t
 
 
+@lru_cache(maxsize=256)
 def rail_brackets(kind: str, z0: float, z1: float, pitch: float, reach: float) -> Tree:
     """Angle brackets from the hoistway wall (local y = -reach) to the rail
     foot at y = 0."""
     t = Tree("rail brackets", f"BRACKETS-{kind}-{reach:.0f}")
     n = max(2, int((z1 - z0) // pitch) + 1)
     b1 = RAILS[kind][0]
-    p = Piece("rail bracket", "structural steel", STEEL, pn=f"BRACKET-{kind}-{reach:.0f}", note="angle bracket on the hoistway steel")
-    p.prism(angle_outline(75, 75, 8, 0, 0, 1, -1), reach, (-b1 / 2 - 40, 0, 0), (0, -1, 0), (1, 0, 0))
-    p.prism(rect(0, 0, b1 + 80, 90), 10, (0, -10, -35), (0, 1, 0), (1, 0, 0))
-    for i in range(n):
-        t.add(p, (0, 0, z0 + (i + 0.5) * (z1 - z0) / n))
+    zs = [z0 + (i + 0.5) * (z1 - z0) / n for i in range(n)]
+    x0, xm = -b1 / 2 - 40, 0.0
+    p = Piece("rail bracket", "structural steel", STEEL, pn=f"BRACKET-{kind}-{reach:.0f}", qty=n, note="angle bracket on the hoistway steel")
+    p.members(angle_outline(75, 75, 8, x0, 0, 1, -1), [((xm, 0, z), (xm, -reach, z)) for z in zs])
+    t.add(p)
+    p = Piece("rail bracket shoe", "structural steel", STEEL, pn=f"BRACKET-SHOE-{kind}", qty=n, note="plate under the rail foot")
+    p.stacks([(rect(0, -5, b1 + 80, 9), z - 80, z + 10) for z in zs])
+    t.add(p)
     t.count("CLIP-RAIL", "Forged rail clip", 2 * n, "2 per bracket", material="structural steel")
     t.count("BOLT-RAIL-CLIP", "Rail clip bolt M16", 2 * n, "1 per clip", material="structural steel")
     t.count("BOLT-BRACKET", "Bracket bolt M20 to the hoistway steel", 2 * n, "2 per bracket", material="structural steel")
     return t
 
 
+@lru_cache(maxsize=256)
 def car(s: ElevatorSpec) -> Tree:
     """Car: sling, platform, cab and doors. z = 0 at the lower cab floor."""
     t = Tree("car", "CAR")
@@ -261,6 +272,7 @@ def _doors(s: ElevatorSpec, name: str, y: float) -> Piece:
     return p
 
 
+@lru_cache(maxsize=256)
 def counterweight(s: ElevatorSpec, width: float) -> Tree:
     """Frame filled with cast-iron weights to ``cwt_mass``; z = 0 its foot."""
     t = Tree("counterweight", "COUNTERWEIGHT")
@@ -284,6 +296,7 @@ def counterweight(s: ElevatorSpec, width: float) -> Tree:
     return t
 
 
+@lru_cache(maxsize=256)
 def machine(s: ElevatorSpec, spread: float) -> Tree:
     """Gearless machine: sheave centre on the origin, axis along X; the car
     drop is at y = +sheave radius and the deflector takes the counterweight
@@ -330,32 +343,32 @@ def machine(s: ElevatorSpec, spread: float) -> Tree:
     return t
 
 
-def entrance(s: ElevatorSpec) -> Tree:
-    """Landing entrance: frame, sill, doors and hall button. y = 0 is the
-    hoistway face, +Y the lobby."""
-    t = Tree("landing entrance", "ENTRANCE")
+@lru_cache(maxsize=256)
+def entrance(s: ElevatorSpec, at: Tuple[float, ...] = (0.0,)) -> Tree:
+    """Landing entrances at the heights ``at``: frame, sill, doors and hall
+    button of each. y = 0 is the hoistway face, +Y the lobby."""
+    t = Tree("landing entrances", "ENTRANCES")
     dw, dh = s.door
-    p = Piece("entrance frame and sill", "bronze", BRASS)
-    for sx in (-1, 1):
-        x0, x1 = sorted((sx * dw / 2, sx * (dw / 2 + 90)))
-        p.box((x0, 45, 0), (x1, 200, dh + 90))
-    p.box((-dw / 2, 45, dh), (dw / 2, 200, dh + 90))
-    p.box((-dw / 2 - 90, 0, -40), (dw / 2 + 90, 200, 0))
-    t.add(p)
-    t.add(_doors(s, "landing door leaf", 5))
-    p = Piece("hall button and lantern", "bronze", BRASS, qty=2)
-    p.box((dw / 2 + 180, 200, 1000), (dw / 2 + 260, 212, 1220))
-    p.box((-120, 200, dh + 140), (120, 230, dh + 240))
-    t.add(p)
-    t.count("INTERLOCK", "Door interlock and hanger set", 1, "1 per entrance")
+    n = len(at)
+    box = lambda x0, x1, y0, y1: [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]  # noqa: E731
+    frame = [(box(dw / 2, dw / 2 + 90, 45, 200), 0, dh), (box(-dw / 2 - 90, -dw / 2, 45, 200), 0, dh), (box(-dw / 2 - 90, dw / 2 + 90, 45, 200), dh + 0.5, dh + 90), (box(-dw / 2 - 90, dw / 2 + 90, 0, 200), -40, -0.5)]
+    t.add(Piece("entrance frame and sill", "bronze", BRASS, qty=n).stacks([(o, z + a, z + b) for z in at for o, a, b in frame]))
+    leaf = [box(1, dw / 2, 5, 40), box(-dw / 2, -1, 5, 40)]
+    t.add(Piece("landing door leaf", "structural steel", BRASS, qty=2 * n, mass=2 * n * 45.0 * dw / 2 * dh * 1e-6, note="hollow metal, 45 kg/m2").stacks([(o, z + 5, z + dh - 2) for z in at for o in leaf]))
+    button = [(box(dw / 2 + 180, dw / 2 + 260, 200, 212), 1000, 1220), (box(-120, 120, 201, 230), dh + 140, dh + 240)]
+    t.add(Piece("hall button and lantern", "bronze", BRASS, qty=2 * n).stacks([(o, z + a, z + b) for z in at for o, a, b in button]))
+    t.count("INTERLOCK", "Door interlock and hanger set", n, "1 per entrance")
     return t
 
 
+@lru_cache(maxsize=256)
 def pit(s: ElevatorSpec, cwt_y: float, depth: float) -> Tree:
     """Buffers and compensating sheave in the pit; z = 0 the lowest landing."""
     t = Tree("pit equipment", "PIT")
     oil = s.speed > 1.0
     stroke = by_speed(OIL_STROKE, s.speed) if oil else 100.0
+    if depth < PIT_MIN:
+        raise ValueError(f"pit_depth {depth:.0f} leaves no room for a buffer; give at least {PIT_MIN:.0f}")
     h = min(depth - 900, 2 * stroke + 250)
     p = Piece("oil buffer" if oil else "spring buffer", "structural steel", "#c9a227", qty=3, note="two under the car, one under the counterweight")
     for x, y in ((-450, 0), (450, 0), (0, cwt_y)):
@@ -417,9 +430,7 @@ class Elevator(Tree):
         self.add(self._ropes(car_z, c.top, cy, z0, r, spread))
         self.add(pit(s, cy, pit_depth))
         if entrances:
-            e = entrance(s)
-            for z in self.stops:
-                self.add(e, (0, d / 2 + 45, z))
+            self.add(entrance(s, tuple(self.stops)), (0, d / 2 + 45, 0))
 
     def _ropes(self, car_z: float, cwt_top: float, cy: float, z0: float, r: float, spread: float) -> Tree:
         s = self.spec

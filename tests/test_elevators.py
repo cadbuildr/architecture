@@ -73,6 +73,16 @@ def test_stops_must_rise():
         ev.Elevator(ev.ElevatorSpec(), [0, 3000, 2000])
 
 
+def test_pit_without_room_for_a_buffer_is_refused():
+    with pytest.raises(ValueError, match="pit_depth"):
+        ev.Elevator(ev.ElevatorSpec(), [0, 3000], pit_depth=900)
+
+
+def test_every_piece_has_a_body():
+    for _, p, _ in ev.Elevator(ev.ElevatorSpec(), [0, 3000, 6000]).walk():
+        assert (p.hi - p.lo).min() > 1 and p.mass > 0, p.label
+
+
 def test_bank_keeps_hoistways_apart():
     lay = ev.BankLayout(8, ev.ElevatorSpec())
     p = lay.positions()
@@ -119,6 +129,13 @@ def test_a_piece_placed_twice_shows_twice():
 def test_unknown_material_is_refused():
     with pytest.raises(ValueError):
         Piece("x", "unobtainium", "#000000")
+
+
+def test_posts_and_stacks_measure_their_prisms():
+    a, b = rect(0, 0, 10, 20), rect(100, 0, 10, 10)
+    assert Piece("p", "brick", "#808080").posts([a, b], 0, 5).volume == pytest.approx(1500)
+    q = Piece("q", "brick", "#808080").stacks([(a, 0, 5), (b, 10, 20)])
+    assert q.volume == pytest.approx(2000) and q.hi[2] == 20
 
 
 def test_loft_volume():

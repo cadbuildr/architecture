@@ -56,6 +56,7 @@ DENSITY: Dict[str, float] = {
     "limestone": 2400.0,
     "granite": 2700.0,
     "brick": 1900.0,
+    "terra cotta block": 1000.0,
     "glass": 2500.0,
     "rock": 2700.0,
     "timber": 600.0,
@@ -96,6 +97,15 @@ def triangulate(pts: Sequence[Pt]) -> List[Tuple[int, int, int]]:
         else:
             raise ValueError("outline crosses itself")
     return out + [(left[0], left[1], left[2])]
+
+
+def _angular(o: np.ndarray) -> bool:
+    """True when the outline has real corners (turns over 40 degrees), so its
+    faces must not be shaded as one round surface."""
+    d = np.roll(o, -1, 0) - o
+    a = np.arctan2(d[:, 1], d[:, 0])
+    turn = np.abs((np.roll(a, -1) - a + math.pi) % (2 * math.pi) - math.pi)
+    return bool((turn > math.radians(40)).any())
 
 
 def circle(r: float, n: int = 12, cx: float = 0.0, cy: float = 0.0) -> List[Pt]:
@@ -270,8 +280,32 @@ class Piece(Part):
             length += float(np.linalg.norm(b - a))
         v = np.concatenate(vs)
         f = np.concatenate([f1 + 2 * n * k for k in range(len(runs))])
-        self.mesh(v, f, flat=n < 10)
+        self.mesh(v, f, flat=_angular(o))
         self.volume = polygon_area(outline) * length
+        return self
+
+    def posts(self, outlines: Sequence[Sequence[Pt]], z0: float, z1: float) -> "Piece":
+        """Upright prisms from ``z0`` to ``z1``, one per outline, written as
+        one mesh: the whole piece. For the piers, glass and trim of a storey,
+        where every outline differs. Outlines must not touch or overlap."""
+        return self.stacks([(o, z0, z1) for o in outlines])
+
+    def stacks(self, prisms: Sequence[Tuple[Sequence[Pt], float, float]]) -> "Piece":
+        """As :meth:`posts`, with its own ``z0`` and ``z1`` per outline."""
+        vs, fs, base, volume = [], [], 0, 0.0
+        for outline, z0, z1 in prisms:
+            o = np.asarray(outline, float)
+            if signed_area(outline) < 0:
+                o = o[::-1]
+            n, cap = len(o), np.array(triangulate([tuple(q) for q in o]))
+            i = np.arange(n)
+            j = (i + 1) % n
+            vs += [np.c_[o, np.full(n, z0)], np.c_[o, np.full(n, z1)]]
+            fs.append(base + np.concatenate([np.c_[i, j, j + n], np.c_[i, j + n, i + n], cap[:, ::-1], cap + n]))
+            base += 2 * n
+            volume += polygon_area(outline) * (z1 - z0)
+        self.mesh(np.concatenate(vs), np.concatenate(fs), flat=True)
+        self.volume = volume
         return self
 
     def loft(self, rings: Any) -> "Piece":

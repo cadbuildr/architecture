@@ -663,6 +663,7 @@ show(bank.assembly())
 
 `cadbuildr.architecture.kit` is for assemblies with thousands of members:
 `Piece.prisms` draws equal members of one floor as one extrusion,
-`Piece.members` draws bracing with any direction as one mesh, and
+`Piece.members` draws bracing with any direction as one mesh, `Piece.posts`
+and `Piece.stacks` draw upright prisms with different outlines as one mesh, and
 `Tree.count(pn, description, qty, basis)` adds rivets and bolts to the bill of
 materials without drawing them. `Tree.bom()` gives the indented rows.
