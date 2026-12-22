@@ -11,7 +11,7 @@ follow [Semantic Versioning](https://semver.org/).
 - `masonry`: arch profiles (round, segmental, pointed, four-centred, ogee,
   parabolic, catenary, cusped), coursed ashlar with derived block counts,
   columns, compound piers, pinnacles, four- and six-part rib vaults, flying
-  buttresses, domes, chhatris, hyperboloids, helicoids, hypars, double-twist
+  buttresses, domes, chhatris, niche walls (iwans), hyperboloids, helicoids, hypars, double-twist
   columns, tracery and rose windows with glass colours as parameters, simple
   figures, a scene tree with an indented bill of materials, and off-screen
   pictures.

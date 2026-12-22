@@ -44,7 +44,7 @@ class Item:
 
     def build(self) -> Any:
         p = self.make()
-        p.paint(self.color, transparency=self.alpha) if self.alpha < 1 else p.paint(self.color)
+        p.paint(self.color, transparency=round(1.0 - self.alpha, 4))
         p.name.value = f"{self.pn}_{self.name}".replace(" ", "_").replace("/", "-")
         return p
 

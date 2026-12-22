@@ -166,7 +166,8 @@ class Chhajja(Part):
 
 def chhatri(name: str, across: float, column_height: float, *, sides: int = 8, column: float = 0.0,
             dome: Tuple[str, float, float] = ("onion", 0.0, 1.1), plinth: float = 0.0, stone: dict = {},
-            metal: dict = {}, foils: int = 9) -> Group:  # fmt: skip
+            metal: dict = {}, foils: int = 9, eaves: float = 1.45, total: float = 0.0,
+            crown: dict = {}) -> Group:  # fmt: skip
     """A domed kiosk: ``sides`` columns on a polygon ``across`` flats,
     cusped arches between them, sloping eaves, a drum, a dome and a finial.
 
@@ -174,11 +175,24 @@ def chhatri(name: str, across: float, column_height: float, *, sides: int = 8, c
         column: shaft radius (default ``across`` / 40).
         dome: ``(kind, height, bulge)``; a height of 0 suits an onion.
         stone, metal: finishes for ``item``.
+        eaves: width across the eaves over ``across``.
+        total: overall height, finial included; sets the columns instead of
+            ``column_height``.
+        crown: finish of the dome and its lotus where it is not ``stone``.
     """
     g, w = Group(name), float(across)
     r = column or w / 40
     side = w * math.tan(math.pi / sides)
+    kind, dh, bulge = dome
+    rd = .44 * w
+    big = rd * bulge
+    dh = dh or math.sqrt(big**2 - rd**2) + 1.3 * big
     zc = float(column_height)
+    if total:
+        rest = total - plinth - .45 * w - dh  # what columns and arch heads share
+        zc = max(rest / (1.06 + .45), (rest - .62 * side) / 1.06)
+        if zc < .3 * w:
+            raise ArchitectureError(f"chhatri: {total:g} is too low for a kiosk {w:g} across; give at least {.9 * w + dh + plinth:g}")
     if plinth:
         g.add(item(PolygonSlab, "Chhatri plinth", sides=sides, across=w * 1.12, height=plinth, **stone))
     corner = w / 2 / math.cos(math.pi / sides) - r * 1.6
@@ -197,14 +211,13 @@ def chhatri(name: str, across: float, column_height: float, *, sides: int = 8, c
     top = plinth + zc - .1 * zc + head + .16 * zc
     slab = .05 * w
     g.add(item(PolygonSlab, "Chhatri roof slab", sides=sides, across=w * 1.02, height=slab, **stone), at=(0, 0, top))
-    g.add(item(Chhajja, "Chhatri eaves", sides=sides, inner=w * 1.02, outer=w * 1.45, drop=.09 * w, thickness=.025 * w, **stone), at=(0, 0, top + slab * .4))
-    kind, dh, bulge = dome
-    rd = .44 * w
-    big = rd * bulge
-    dh = dh or math.sqrt(big**2 - rd**2) + 1.3 * big
+    g.add(item(Chhajja, "Chhatri eaves", sides=sides, inner=w * 1.02, outer=w * eaves, drop=.09 * w, thickness=.025 * w, **stone), at=(0, 0, top + slab * .4))
     neck = .1 * w
-    g.add(item(Ring, "Chhatri drum", outline=((0.0, 0.0), (rd * 1.05, 0.0), (rd * 1.05, neck * .5), (rd, neck * .6), (rd, neck), (0.0, neck)), **stone), at=(0, 0, top + slab))
-    g.add(item(Dome, "Chhatri dome", kind=kind, radius=rd, height=dh, thickness=.12 * rd, bulge=bulge, **stone), at=(0, 0, top + slab + neck))
-    f = .3 * w
-    g.add(item(Finial, "Chhatri finial", height=f, stem=.05 * rd, bulbs=((.3 * f, .12 * rd, 1.0), (.58 * f, .08 * rd, 1.1)), lotus=.34 * rd, lotus_drop=.12 * rd, **(metal or stone)), at=(0, 0, top + slab + neck + dh))
+    g.add(item(Ring, "Chhatri drum", outline=((0.0, 0.0), (rd * 1.05, 0.0), (rd * 1.05, neck * .5), (rd, neck * .6), (rd, neck), (0.0, neck)), **(crown or stone)), at=(0, 0, top + slab))
+    g.add(item(Dome, "Chhatri dome", kind=kind, radius=rd, height=dh, thickness=.12 * rd, bulge=bulge, **(crown or stone)), at=(0, 0, top + slab + neck))
+    f, tip = .3 * w, top + slab + neck + dh
+    d = .12 * rd
+    lotus = ((0, -.2 * d), (.19 * rd, -.35 * d), (.31 * rd, -.8 * d), (.34 * rd, -d), (.33 * rd, -.6 * d), (.24 * rd, .1 * d), (.07 * rd, .45 * d), (0, .45 * d))
+    g.add(item(Ring, "Chhatri lotus", outline=lotus, bond=None, **(crown or stone)), at=(0, 0, tip))
+    g.add(item(Finial, "Chhatri finial", height=f, stem=.05 * rd, bulbs=((.3 * f, .12 * rd, 1.0), (.58 * f, .08 * rd, 1.1)), **(metal or stone)), at=(0, 0, tip))
     return g

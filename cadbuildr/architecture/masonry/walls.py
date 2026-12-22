@@ -7,6 +7,7 @@ line on z = 0. Every part carries ``stones``, the blocks it stands for.
 
 from __future__ import annotations
 
+import math
 from typing import Optional, Sequence, Tuple
 
 from cadbuildr.foundation import Part
@@ -16,7 +17,7 @@ from .._library import part
 from ..elements import ArchitectureError
 from . import _kit as k
 from .arches import ARCH_KINDS, arch, cusped
-from .ashlar import Bond, Stones, count_wall, polygon_area, wall_blocks
+from .ashlar import Bond, Stones, count_area, count_wall, polygon_area, wall_blocks
 
 BOND = Bond()
 
@@ -102,6 +103,69 @@ class ArchRing(Part):
         o = a.offset(float(depth))
         n = a.voussoir_count(float(voussoir)) + (2 * max(1, round(jamb / voussoir)) if jamb else 0)
         self.stones = Stones(n, (o.area - a.area + (o.span - a.span) * jamb) * width * 1e-9)
+
+
+#: (centre x, sill z, width, jamb height, arch kind, rise, depth)
+Niche = Tuple[float, float, float, float, str, float, float]
+
+
+class NicheWall(Part):
+    """A thick wall with arched recesses under half vaults: the iwans and
+    alcoves of Persian and Mughal fronts. In plan a recess is half an
+    octagon; the vault follows the arch of its front edge back to the crown.
+
+    The stones are the dressed facing, ``bond.bed`` thick, on the front, the
+    recesses and the jambs of the openings; ``core`` is the masonry behind
+    it, m3. Frame of ``StoneWall``.
+
+    Args:
+        mitre: how much shorter the back is than the face, at the left and
+            the right end, so walls meet round a corner.
+        niches: recesses, ``(x, sill, width, jamb, arch kind, rise, depth)``.
+        holes: openings through the whole wall (:data:`Hole`), a door at the
+            back of a recess for one.
+        slices: levels the half vault is drawn with.
+    """
+
+    def __init__(self, width: float, height: float, thickness: float, niches: Sequence[Niche] = (), holes: Sequence[Hole] = (),
+                 mitre: Tuple[float, float] = (0.0, 0.0), bond: Bond = BOND, slices: int = 9):  # fmt: skip
+        w, t = float(width), float(thickness)
+        k.prism_z(self, [(-w / 2, 0), (w / 2, 0), (w / 2 - mitre[1], t), (-w / 2 + mitre[0], t)], 0.0, height)
+        face = [(-w / 2, 0.0), (w / 2, 0.0), (w / 2, float(height)), (-w / 2, float(height))]
+        out, lining = [], 0.0
+        for x, z, nw, jamb, kind, rise, depth in niches:
+            if x - nw / 2 < -w / 2 or x + nw / 2 > w / 2 or z < 0 or z + jamb + rise > height or depth >= t:
+                raise ArchitectureError(f"niche at x {x:g}, sill {z:g} leaves the wall")
+            a = arch(kind, float(nw), float(rise))
+
+            def plan(f):
+                h, d = nw / 2 * f, depth * f
+                return [(x - h, -5.0), (x + h, -5.0), (x + h, .42 * d), (x + .5 * h, d), (x - .5 * h, d), (x - h, .42 * d)]
+
+            secs = [(z, plan(1.0))]
+            for i in range(slices + 1):
+                y = rise * (1 - (1 - i / slices) ** 1.6) * .995
+                secs.append((z + jamb + y, plan(max(a.half_width_at(y) / (nw / 2), .01))))
+            if jamb <= 0:
+                secs = secs[1:]
+            k.loft_z(self, secs, cut=True)
+            hole = (x, z, nw, jamb, kind, rise)
+            out.append(hole_outline(hole, 12))
+            girth = nw * .5 + 2 * .42 * depth + 2 * math.hypot(nw * .25, .58 * depth)
+            lining += girth * (jamb + .6 * rise)
+        for h in holes:
+            p, b = hole_outline(h)
+            k.prism_y(self, p, -1.0, t + 1.0, b, cut=True)
+            q = hole_outline(h, 12)
+            if not any(n[0] - n[2] / 2 <= h[0] <= n[0] + n[2] / 2 and n[1] <= h[1] + 1 <= n[1] + n[3] + n[5] for n in niches):
+                out.append(q)
+        net = polygon_area(face) - sum(polygon_area(o) for o in out)
+        self.stones = Stones(len(wall_blocks(face, bond, out)), net * bond.bed * 1e-9)
+        if lining:
+            self.stones = self.stones + count_area(lining, bond.bed, bond)
+        voids = sum(polygon_area(hole_outline(n[:6], 12)) * n[6] * .72 for n in niches)
+        body = (w - (mitre[0] + mitre[1]) / 2) * t * height - voids - sum(polygon_area(hole_outline(h, 12)) * t for h in holes)
+        self.core = max(body * 1e-9 - self.stones.volume, 0.0)
 
 
 class CuspedPanel(Part):

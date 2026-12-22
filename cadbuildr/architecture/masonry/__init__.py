@@ -19,6 +19,7 @@ an off-screen picture. ``charpente`` (timber roofs) needs
 ``cadbuildr-analysis`` and is imported on its own.
 """
 
+from . import _kit as draw
 from .arches import ARCH_KINDS, ArchProfile, arch, cusped
 from .ashlar import (
     Block,
@@ -66,6 +67,7 @@ from .walls import (
     ArchRing,
     AshlarBlock,
     CuspedPanel,
+    NicheWall,
     StoneWall,
     Voussoir,
     ashlar_panel,

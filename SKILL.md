@@ -690,7 +690,13 @@ show(nave.assembly())
   ambulatory cells: a crown, a wall plane and two springers.
 - **Domes**: `Dome(kind="onion", radius, height, bulge, reverse)`; the height
   must exceed the swelling. `chhatri(name, across, column_height)` is a whole
-  kiosk. `Ring(outline)` turns any closed `(r, z)` outline.
+  kiosk; `total=` sets its height with the finial and works out the columns,
+  `crown=` finishes the dome in another stone. `Ring(outline)` turns any closed `(r, z)` outline.
+- **Iwans**: `NicheWall(width, height, thickness, niches=((x, sill, width,
+  jamb, kind, rise, depth), ...), holes=...)` is a front with half-octagon
+  arched recesses. `.stones` counts the facing, `.core` is the m3 behind it.
+- **Own parts**: `masonry.draw` holds the drawing helpers the module uses
+  (`prism_z`, `prism_y`, `revolve`, `loft_z`, each with `cut=`).
 - **Ruled surfaces**: `HyperboloidShell`, `HelicoidRamp`, `Hypar`,
   `DoubleTwistColumn` (two stars turning against each other),
   `ParaboloidTower`.
@@ -702,7 +708,8 @@ show(nave.assembly())
 - **Figures** (`Figure`, `Gargoyle`) hold a place at the right size with the
   attribute a saint is known by. They are placeholders for carving.
 - **Pictures** (`masonry.pictures.picture(group, path, look, cut=, hide=)`)
-  render off screen; `pictures.errors(group)` lists kernel errors. Needs
+  render off screen, or from a standing point with `eye=`, `aim=`,
+  `angle=`; `pictures.errors(group)` lists kernel errors. Needs
   `cadbuildr-architecture[pictures]`.
 
 Shapes only: no part of this module checks thrust lines or stability.

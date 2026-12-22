@@ -1,5 +1,6 @@
 """Drawing helpers of the masonry parts: compact outlines on the part's own
-planes, prisms, revolved bodies and lofts."""
+planes, prisms, revolved bodies and lofts. Projects reach them as
+``masonry.draw`` for the parts only their building has."""
 
 from __future__ import annotations
 
@@ -56,28 +57,28 @@ def prism_y(p: Part, pts, y0: float, y1: float, bulges=None, cut: bool = False) 
     p.add_operation(Extrusion(shape(p.xz(), _distinct(pts, bulges), bulges), -float(y0), -float(y1), cut=cut))
 
 
-def revolve(p: Part, rz: Sequence[Pt], bulges=None) -> None:
+def revolve(p: Part, rz: Sequence[Pt], bulges=None, cut: bool = False) -> None:
     """Closed meridian (r, z) turned about +Z."""
     if min(q[0] for q in rz) < -1e-6:
         raise ArchitectureError("revolve: the meridian crosses the axis")
     pts = _distinct([(max(r, 0.0), z) for r, z in rz], bulges)
     sh = shape(p.xz(), pts, bulges)
     s = Sketch(p.xz())
-    p.add_operation(Lathe(sh, Axis(Line(Point(s, 0.0, 0.0), Point(s, 0.0, 1.0)))))
+    p.add_operation(Lathe(sh, Axis(Line(Point(s, 0.0, 0.0), Point(s, 0.0, 1.0))), cut=cut))
 
 
-def _loft(p: Part, plane, sections) -> None:
+def _loft(p: Part, plane, sections, cut: bool = False) -> None:
     out = []
     for d, pts in sections:
         pl = plane if abs(d) < 1e-9 else plane.get_parallel_plane(float(d))
         out.append(shape(pl, pts))
-    p.add_operation(Loft(out, ruled=True))
+    p.add_operation(Loft(out, ruled=True, cut=cut))
 
 
-def loft_z(p: Part, sections: Sequence[Tuple[float, Sequence[Pt]]]) -> None:
+def loft_z(p: Part, sections: Sequence[Tuple[float, Sequence[Pt]]], cut: bool = False) -> None:
     """Ruled loft through plan outlines ``(z, [(x, y), ...])``; every
     section has the same number of points."""
-    _loft(p, p.xy(), sections)
+    _loft(p, p.xy(), sections, cut)
 
 
 def loft_x(p: Part, sections: Sequence[Tuple[float, Sequence[Pt]]]) -> None:

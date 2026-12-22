@@ -18,6 +18,7 @@ from cadbuildr.architecture.masonry import (
     Flyer,
     Group,
     HyperboloidShell,
+    NicheWall,
     RoseRing,
     Stones,
     StoneWall,
@@ -187,7 +188,31 @@ def test_assembly_keeps_every_place():
     assert a.to_dag()
 
 
+@pytest.mark.parametrize("alpha", [1.0, 0.7])
+def test_paint_is_solid_unless_told_otherwise(alpha):
+    p = item(Column, "Post", radius=100, height=1000, alpha=alpha).build()
+    assert p._material.options.transparency == pytest.approx(1 - alpha)
+
+
+def test_niche_wall_counts_its_facing_and_keeps_the_core_apart():
+    flat = NicheWall(6000, 6000, 3000, niches=())
+    deep = NicheWall(6000, 6000, 3000, niches=((0, 0, 2400, 2500, "four", 1200, 1500),))
+    assert deep.stones.count > flat.stones.count
+    assert deep.core < flat.core
+
+
+def test_chhatri_too_low_says_what_it_needs():
+    with pytest.raises(ArchitectureError, match="at least"):
+        chhatri("c", 6000, 0, total=6000)
+
+
 # -- kernel ------------------------------------------------------------------------
+
+def _iwan():
+    g = Group("w")
+    g.add(item(NicheWall, "Iwan", width=8000, height=9000, thickness=3000, niches=((0, 0, 4000, 4500, "four", 1900, 2000),), holes=((0, 0, 1500, 2000, "four", 750),)))
+    return g
+
 
 SCENES = {
     "vault4": lambda: rib_vault("v", 5500, 12000, 6500, wall_rise=6000),
@@ -195,6 +220,7 @@ SCENES = {
     "rose": lambda: rose_window("r", 9000, [RoseRing(12, 700, 2300), RoseRing(24, 2300, 4100)], cycle("#aa2233", "#224488"), eye=1100),
     "window": lambda: tracery_window("w", 3200, 5000, cycle("#aa2233", "#224488"), lights=2),
     "chhatri": lambda: chhatri("c", 6000, 4000),
+    "iwan": _iwan,
     "ashlar": lambda: ashlar_panel("a", 3000, 3000, holes=((0, 600, 1000, 900, "pointed", 870),), ring=250),
 }
 
@@ -237,6 +263,11 @@ def test_vault_webs_land_on_the_crown_and_the_springers(pictures):
     lo, hi = pictures.bounds(g)
     assert hi[2] == pytest.approx(6700, abs=60)
     assert lo[2] == pytest.approx(0, abs=1)
+
+
+def test_chhatri_total_sets_the_overall_height(pictures):
+    lo, hi = pictures.bounds(chhatri("c", 4000, 0, total=7000, crown=dict(color="#ffffff")))
+    assert hi[2] - lo[2] == pytest.approx(7000, abs=20)
 
 
 def test_timber_roof_reaches_its_ridge(pictures):

@@ -112,7 +112,8 @@ _SHADED: dict = {}
 def picture(g: Group, path: str, look: Sequence[float] = (-1, -1, .6), *, up: Sequence[float] = (0, 0, 1),
             zoom: float = 1.0, size: Tuple[int, int] = (1600, 1100), hide: str = "", only: str = "",
             cut: Optional[Sequence[Sequence[float]]] = None, focus: Optional[Sequence[Sequence[float]]] = None,
-            edges: bool = True, parallel: bool = False, background: str = "#e9edf1", ground: bool = False) -> str:  # fmt: skip
+            edges: bool = True, parallel: bool = False, background: str = "#e9edf1", ground: bool = False,
+            eye: Optional[Sequence[float]] = None, aim: Optional[Sequence[float]] = None, angle: float = 40.0) -> str:  # fmt: skip
     """Write a PNG.
 
     Args:
@@ -122,6 +123,8 @@ def picture(g: Group, path: str, look: Sequence[float] = (-1, -1, .6), *, up: Se
         focus: ``(low corner, high corner)`` to frame instead of the model.
         parallel: orthographic (elevations, plans).
         ground: draw a ground disc on the lowest level.
+        eye, aim, angle: a viewer standing at ``eye`` looking at ``aim``, with
+            that vertical field of view; replaces ``look`` and the framing.
     """
     import vtk
     from vtk.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray
@@ -187,7 +190,7 @@ def picture(g: Group, path: str, look: Sequence[float] = (-1, -1, .6), *, up: Se
         pr = ac.GetProperty()
         pr.SetColor(*rgb(color))
         pr.SetOpacity(alpha)
-        pr.SetAmbient(.25), pr.SetDiffuse(.8), pr.SetSpecular(.05)
+        pr.SetAmbient(.34), pr.SetDiffuse(.72), pr.SetSpecular(.05)
         el = np.vstack(L)
         if edges and len(el) and alpha >= 1:
             ln = actor(np.vstack(E), None, cells(el), lines=True).GetProperty()
@@ -204,6 +207,9 @@ def picture(g: Group, path: str, look: Sequence[float] = (-1, -1, .6), *, up: Se
         ac.GetProperty().SetColor(.80, .82, .80)
         ren.AddActor(ac)
     ren.SetBackground(*rgb(background))
+    if eye is not None:
+        c = np.asarray(aim if aim is not None else c, float)
+        look = np.asarray(eye, float) - c
     u = np.asarray(look, float) / np.linalg.norm(look)
     cam = ren.GetActiveCamera()
     cam.SetFocalPoint(*c)
@@ -217,10 +223,23 @@ def picture(g: Group, path: str, look: Sequence[float] = (-1, -1, .6), *, up: Se
     t = np.cross(s, f)
     corners = np.vstack([p[:: max(1, len(p) // 4000)] for a in groups.values() for p in a[0]]) - c if focus is None and not cut else np.array([[(lo, hi)[i][0], (lo, hi)[j][1], (lo, hi)[k][2]] for i in (0, 1) for j in (0, 1) for k in (0, 1)]) - c
     aspect = size[0] / size[1]
-    if parallel:
+    if eye is not None:
+        cam.SetPosition(*map(float, eye)), cam.SetViewAngle(angle)
+    elif parallel:
+        v = ((corners @ s).max() + (corners @ s).min()) / 2 * s + ((corners @ t).max() + (corners @ t).min()) / 2 * t
+        corners, c = corners - v, c + v
+        cam.SetFocalPoint(*c), cam.SetPosition(*(c + u * d * 2.2))
         cam.SetParallelScale(max(abs(corners @ t).max(), abs(corners @ s).max() / aspect) * 1.06 * zoom)
     else:
         h = np.tan(np.radians(15))
+        for _ in range(4):  # centre what is seen, then step back to fit it
+            dist = max((abs(corners @ t) / h + corners @ u).max(), (abs(corners @ s) / h / aspect + corners @ u).max())
+            v = 0.0
+            for q in (s, t):
+                e = (corners @ q) / (dist - corners @ u)
+                v = v + (e.max() + e.min()) / 2 * dist * q
+            corners, c = corners - v, c + v
+        cam.SetFocalPoint(*c)
         dist = max((abs(corners @ t) / h + corners @ u).max(), (abs(corners @ s) / h / aspect + corners @ u).max()) * 1.05 * zoom
         cam.SetViewAngle(30)
         cam.SetPosition(*(c + u * dist))
