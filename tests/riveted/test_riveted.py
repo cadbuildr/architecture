@@ -12,6 +12,7 @@ from cadbuildr.foundation.library import get_manifest
 MEMBERS = {
     "lattice": rv.lattice_girder(3000.0),
     "crossed": rv.lattice_girder(3000.0, crossed=True),
+    "angle laced": rv.lattice_girder(3000.0, 600, 800, bar=45, bar_t=5, rivet=14, end_clear=300, bar_angles=True),
     "box": rv.box_column(1500.0),
     "laced box": rv.box_column(1500.0, plies=2, plated=("+x", "+y"), laced=("-x", "-y")),
     "girder": rv.plate_girder(1500.0, covers=2),
@@ -153,3 +154,16 @@ def test_bad_inputs():
 def test_defaults_build(cls):
     p = getattr(rv, cls)()
     assert isinstance(p, Part) and show_dag(p)
+
+
+def test_angle_between_keeps_heel_and_legs():
+    p = rv.angle_between((0, 0, 0), (0, 1000, 0), (1, 0, 0), 80, 10)
+    assert p.length == pytest.approx(1000) and p.area == pytest.approx(1500)
+    assert p.contains((70, 500, -5)) and p.contains((5, 500, -70))
+    assert not p.contains((40, 500, -40))
+
+
+def test_end_clear_keeps_lacing_off_the_ends():
+    m = MEMBERS["angle laced"]
+    z = [q[2] for g in m.rivets for q in g.points]
+    assert min(z) >= 300 and max(z) <= 2700

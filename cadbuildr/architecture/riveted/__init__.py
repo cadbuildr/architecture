@@ -19,6 +19,7 @@ Only ``cadbuildr-foundation`` is needed (no ``[analysis]`` extra).
 from .members import (
     Member,
     Piece,
+    angle_between,
     angle_piece,
     box_column,
     flat_between,
@@ -64,6 +65,7 @@ __all__ = [
     "RivetSize",
     "StructuralRivet",
     "Tally",
+    "angle_between",
     "angle_piece",
     "box_column",
     "detail_assembly",

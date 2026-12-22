@@ -123,6 +123,22 @@ def flat_between(a: Vec, b: Vec, normal: Vec, width: float, t: float) -> Piece:
     return Piece(f"FL {width:g}x{t:g}", prof, t, ln, a, _unit(normal), _unit(d))
 
 
+def angle_between(
+    a: Vec, b: Vec, x_axis: Sequence[float], leg: float, t: float, centred: bool = False
+) -> Piece:
+    """Equal angle from ``a`` to ``b``. The heel runs on the line a-b, one leg
+    along ``x_axis`` and the other along ``(b - a) x x_axis``. ``centred``
+    puts the middle of the first leg's outer face on the line instead."""
+    d = _add(b, a, -1.0)
+    ln = math.sqrt(_dot(d, d))
+    z = _unit(d)
+    x = _unit(_add(x_axis, z, -_dot(x_axis, z)))
+    pts = ((0, 0), (leg, 0), (leg, t), (t, t), (t, leg), (0, leg))
+    s = leg / 2 if centred else 0.0
+    prof = tuple((float(u - s), float(v)) for u, v in pts)
+    return Piece(f"L {leg:g}x{leg:g}x{t:g}", prof, ln, ln, tuple(a), z, x)
+
+
 def plate_piece(
     outline: Sequence[tuple[float, float]], t: float, origin: Vec, z: Vec, x: Vec
 ) -> Piece:
@@ -162,28 +178,34 @@ def _inward(n: Vec) -> Vec:
     return (-n[0], -n[1], -n[2])
 
 
-def _laced_face(face, width, depth, length, leg, angle_t, bars, bar_w, bar_t, rivet, cross):
+def _laced_face(
+    face, width, depth, length, leg, angle_t, bars, bar_w, bar_t, rivet, cross,
+    clear=0.0, angles=False,
+):  # fmt: skip
     """Lacing bars on one face, one rivet at each bar end on the angles'
     gauge lines. Crossed bars lie on both sides of the angle legs."""
     n, u = _FACES[face]
     half_n = (width if face[1] == "x" else depth) / 2
     half_u = (depth if face[1] == "x" else width) / 2
     g = half_u - leg / 2  # gauge line at mid leg
-    step = length / bars
+    step = (length - 2 * clear) / bars
     e = minimum_spacing(rivet)["end"]  # the bar runs this far past its rivet
     # keeps the ends of neighbouring bars clear of each other at a node
     inset = min(bar_w / 2 + e, step * 0.3)
     pieces, out_pts, in_pts = [], [], []
     for i in range(bars):
         for side in ((1, -1) if cross else ((1,) if i % 2 else (-1,))):
-            z0, z1 = i * step + inset, (i + 1) * step - inset
+            z0, z1 = clear + i * step + inset, clear + (i + 1) * step - inset
             back = cross and side < 0
             off = half_n - angle_t - bar_t if back else half_n
             a = _add(_add((0, 0, z0), u, -side * g), n, off)
             b = _add(_add((0, 0, z1), u, side * g), n, off)
             d = _unit(_add(b, a, -1.0))
+            p, q = _add(a, d, -e), _add(b, d, e)
             pieces.append(
-                flat_between(_add(a, d, -e), _add(b, d, e), n, bar_w, bar_t)
+                angle_between(p, q, _cross(n, d), bar_w, bar_t, centred=True)
+                if angles
+                else flat_between(p, q, n, bar_w, bar_t)
             )
             pts = in_pts if back else out_pts
             for q in (a, b):
@@ -208,11 +230,16 @@ def lattice_girder(
     faces: Sequence[str] = ("+x", "+y", "-x", "-y"),
     rivet: float = 16,
     crossed: bool = False,
+    end_clear: float = 0.0,
+    bar_angles: bool = False,
 ) -> Member:
     """Four corner angles laced with flat bars on ``faces``.
 
     ``bay`` is the longest lacing bay (default: 0.9 x the larger side, near
     45 degrees); ``crossed`` laces each bay with an X instead of a zigzag.
+    ``end_clear`` keeps the lacing off both ends, where joint plates go.
+    ``bar_angles`` laces with equal angles ``bar`` x ``bar`` x ``bar_t``,
+    their free legs outwards.
     """
     if min(length, width, depth, angle, angle_t, bar, bar_t) <= 0:
         raise ValueError("lattice_girder: dimensions must be > 0")
@@ -221,13 +248,19 @@ def lattice_girder(
     unknown = set(faces) - set(_FACES)
     if unknown:
         raise ValueError(f"lattice_girder: unknown faces {sorted(unknown)}")
-    bars = max(1, math.ceil(length / (bay or 0.9 * max(width, depth)) - 1e-9))
+    if crossed and bar_angles:
+        raise ValueError("lattice_girder: X lacing takes flat bars only")
+    run = length - 2 * end_clear
+    if end_clear < 0 or run <= 0:
+        raise ValueError("lattice_girder: end_clear leaves no length to lace")
+    bars = max(1, math.ceil(run / (bay or 0.9 * max(width, depth)) - 1e-9))
     pieces = _corners(width, depth, angle, angle_t, length)
     rivets: list[RivetGroup] = []
     for f in faces:
         p, g = _laced_face(
-            f, width, depth, length, angle, angle_t, bars, bar, bar_t, rivet, crossed
-        )
+            f, width, depth, length, angle, angle_t, bars, bar, bar_t, rivet, crossed,
+            end_clear, bar_angles,
+        )  # fmt: skip
         pieces += p
         rivets += g
     return Member(
