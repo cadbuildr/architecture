@@ -4,6 +4,15 @@ All notable changes to `cadbuildr-architecture` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `cadbuildr.architecture.riveted`: DIN 124 structural rivets, rivet groups,
+  lattice girders, box columns, plate girders and gussets as member data
+  (pieces, rivet positions, mass) and as parts; `detail_assembly` builds a
+  member piece by piece with every rivet; `Tally` counts pieces and rivets.
+
 ## [0.3.0] - 2026-12-19
 
 ### Added

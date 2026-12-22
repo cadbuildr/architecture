@@ -33,6 +33,7 @@ built to a jurisdiction's code profile (`code="IBC" | "IRC" | "UK" | "DE"`,
 | `construction`: `StudFrame`, `Door`, `Window`, `Roof`, `Rafter`, `Grid`, `Levels`, `Slab`, `PadFooting`, `Column`, `Beam`, `PostAndBeamBay`, `FloorDeck`, `Guard`, `FloorPlan`, `DemoHouse` | element level, the whole 0.1.0 API: layered walls with an IRC R602 stud frame (king / jack studs, R602.7 headers), pre-hung US and DIN 18101 doors, casement / awning / hopper / sliding windows, rafters, grids and levels, footings, AISC / EN sections on a grid, R312 guards, rooms with R304 / R305 / R310 checks. Most names are also re-exported from `cadbuildr.architecture` |
 | `timber` | structural timber: dimensional lumber, glulam, sheathing, stud / shear walls, floor diaphragms, decks, `span_check` and `stud_check` screening with NDS / EN factors; needs the `[analysis]` extra |
 | `steel` | structural steel: IPE / HEA / HEB, AISC W, SHS / RHS sections, plates and base plates, portal and moment frames, connections, screening reports; needs the `[analysis]` extra |
+| `riveted`: `StructuralRivet`, `AngleBar`, `FlatBar`, `LatticeGirder`, `BoxColumn`, `PlateGirder`, `GussetPlate`, `lattice_girder` / `box_column` / `plate_girder` / `gusset` member data, `Tally`, `detail_assembly`, `place` | riveted iron and steel: DIN 124 rivets, rivet patterns, built-up members of angles, bars and plates. One part per member for whole structures, or piece by piece with drilled holes and every rivet for a joint; piece lists, masses and rivet counts without meshing. Needs no extra |
 
 ## Install
 
