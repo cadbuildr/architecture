@@ -330,11 +330,16 @@ class Piece(Part):
 
     def mesh(self, v: Any, f: Any, flat: bool = False) -> "Piece":
         """A closed triangle mesh as the whole piece (sculpted surfaces).
-        ``flat`` keeps the edges of faceted work sharp: every face gets its
-        own corners, so the viewer does not blend the shading over them."""
+        ``flat`` keeps the edges of faceted work sharp: faces share corners
+        only within one plane, so the viewer does not blend the shading over
+        the edges."""
         v, f = np.asarray(v, float), np.asarray(f, int)
         if flat:
-            v, f = v[f].reshape(-1, 3), np.arange(3 * len(f)).reshape(-1, 3)
+            n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+            n = np.round(n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12), 3) + 0.0
+            key = np.c_[f.reshape(-1), np.repeat(n, 3, axis=0)]
+            u, back = np.unique(key, axis=0, return_inverse=True)
+            v, f = v[u[:, 0].astype(int)], back.reshape(-1, 3)
         a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
         self.volume += abs(float(np.einsum("ij,ij->i", a, np.cross(b, c)).sum()) / 6)
         self._box(v)
