@@ -85,7 +85,11 @@ class Piece:
 @dataclass(frozen=True)
 class Member:
     """Pieces and rivets of one built-up member, ``width`` (X) x ``depth``
-    (Y) over the angles, ``length`` along +Z."""
+    (Y) over the angles, ``length`` along +Z.
+
+    ``light`` is an optional set of merged shapes to draw instead of
+    ``pieces`` where thousands of members stand together. Counts and masses
+    always come from ``pieces`` and ``rivets``."""
 
     kind: str
     length: float
@@ -93,6 +97,7 @@ class Member:
     depth: float
     pieces: tuple[Piece, ...]
     rivets: tuple[RivetGroup, ...]
+    light: tuple[Piece, ...] = ()
 
     @property
     def rivet_count(self) -> int:
@@ -174,8 +179,42 @@ def _corners(width, depth, leg, t, length) -> list[Piece]:
     ]
 
 
+def zigzag(points: Sequence[tuple[float, float]], width: float) -> list[tuple[float, float]]:
+    """Outline of a band of ``width`` along a zigzag line, corners mitred."""
+    h, left, right = width / 2, [], []
+    last = len(points) - 1
+    for i, (x, y) in enumerate(points):
+        dirs = []
+        for a, b in ((i - 1, i), (i, i + 1)):
+            if a >= 0 and b <= last:
+                dx, dy = points[b][0] - points[a][0], points[b][1] - points[a][1]
+                ln = math.hypot(dx, dy)
+                dirs.append((dx / ln, dy / ln))
+        (ux, uy), (vx, vy) = dirs[0], dirs[-1]
+        nx, ny = -(uy + vy), ux + vx  # sum of the two left normals
+        k = h * 2 / (nx * nx + ny * ny)
+        left.append((x + nx * k, y + ny * k))
+        right.append((x - nx * k, y - ny * k))
+    return left + right[::-1]
+
+
 def _inward(n: Vec) -> Vec:
     return (-n[0], -n[1], -n[2])
+
+
+def _light_lacing(face, width, depth, length, leg, bars, bar_w, bar_t, clear) -> Piece:
+    """The zigzag of :func:`_laced_face` as one band."""
+    n, u = _FACES[face]
+    half_n = (width if face[1] == "x" else depth) / 2
+    g = (depth if face[1] == "x" else width) / 2 - leg / 2
+    step = (length - 2 * clear) / bars
+    z = _cross(n, u)[2]  # +-1: the band's second axis against +Z
+    pts = [
+        ((-g if i % 2 == 0 else g) * -1.0, z * (clear + i * step)) for i in range(bars + 1)
+    ]
+    return plate_piece(
+        zigzag(pts, bar_w), bar_t, _add((0, 0, 0), n, half_n), n, u
+    )
 
 
 def _laced_face(
@@ -263,9 +302,14 @@ def lattice_girder(
         )  # fmt: skip
         pieces += p
         rivets += g
-    return Member(
-        "lattice girder", length, width, depth, tuple(pieces), tuple(rivets)
+    light = tuple(pieces[:4]) + tuple(
+        _light_lacing(f, width, depth, length, angle, bars, bar, bar_t, end_clear)
+        for f in faces
     )
+    return Member(
+        "lattice girder", length, width, depth, tuple(pieces), tuple(rivets),
+        () if crossed else light,
+    )  # fmt: skip
 
 
 def box_column(

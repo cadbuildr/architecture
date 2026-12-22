@@ -103,17 +103,19 @@ class MemberPart(Part):
     :func:`detail_assembly`.
     """
 
-    def _build(self, member: Member, color: str = IRON) -> None:
+    def _build(self, member: Member, color: str = IRON, light: bool = False) -> None:
         self.member = member
         self.length = float(member.length)
-        for piece in member.pieces:
+        for piece in (light and member.light) or member.pieces:
             _extrude(self, piece)
+        self.paint(color, transparency=0.0)
+        if light:
+            return
         self.add_anchor(make_anchor("start", (0.0, 0.0, 0.0)))
         a = self.add_anchor(make_anchor("end_a", (0.0, 0.0, 0.0), z_down=True))
         b = self.add_anchor(make_anchor("end_b", (0.0, 0.0, self.length)))
         self.add_interface(PlaneFace(name="end_a"), a)
         self.add_interface(PlaneFace(name="end_b"), b)
-        self.paint(color)
 
     @property
     def mass_kg(self) -> float:
@@ -124,10 +126,15 @@ class MemberPart(Part):
         return self.member.rivet_count
 
 
-def member_part(member: Member, name: str | None = None, color: str = IRON) -> MemberPart:
-    """One part from any :class:`Member`, for members outside the catalogue."""
+def member_part(
+    member: Member, name: str | None = None, color: str = IRON, light: bool = False
+) -> MemberPart:
+    """One part from any :class:`Member`, for members outside the catalogue.
+
+    ``light`` draws ``member.light`` (when it has one) and leaves the anchors
+    out: about a tenth of the model data, for structures of thousands."""
     p = MemberPart()
-    p._build(member, color)
+    p._build(member, color, light)
     p.name = name or member.kind.replace(" ", "_")
     return p
 
@@ -193,7 +200,7 @@ class StructuralRivet(Part):
         self.add_operation(Lathe(pencil.close(), axis))
         seat = self.add_anchor(make_anchor("head_seat", (0.0, 0.0, self.grip), z_down=True))
         self.add_interface(ScrewHead(size=f"rivet-{size.d:g}", length=self.grip), seat)
-        self.paint(IRON)
+        self.paint(IRON, transparency=0.0)
 
     @property
     def mass_kg(self) -> float:
@@ -482,7 +489,7 @@ def detail_assembly(
                 for q in g.points:
                     if any(piece.contains(_add(q, g.axis, t)) for t in probes):
                         _cut_hole(p, _add(q, g.axis, -1.0), g.axis, g.grip + 2.0, d)
-        p.paint(color)
+        p.paint(color, transparency=0.0)
         asm.add_component(p)
     if rivets:
         drawn: dict[tuple[float, float], StructuralRivet] = {}
@@ -491,7 +498,7 @@ def detail_assembly(
             if key not in drawn:
                 drawn[key] = StructuralRivet(f"{float(g.diameter):g}", g.grip)
                 drawn[key].name = f"rivet_{float(g.diameter):g}x{g.grip:g}"
-                drawn[key].paint(rivet_color)
+                drawn[key].paint(rivet_color, transparency=0.0)
             for q in g.points:
                 place(asm, drawn[key], q, g.axis)
     return asm

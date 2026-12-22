@@ -659,7 +659,9 @@ show(detail_assembly(box_column(1200)))  # every plate, hole and rivet
 | Rivet | `StructuralRivet`, 10 to 36 mm, DIN 124 heads [S135]; under 10 mm use stdlib `SolidRivet` |
 
 - A large structure: `member_part` + `place`, and count rivets with `Tally`.
-  Do not draw rivets for it. A joint: `detail_assembly`.
+  Do not draw rivets for it. A joint: `detail_assembly`. From about a
+  thousand members on, pass `light=True` to `member_part`: corner angles and
+  one lacing band per face instead of every bar, same counts and mass.
 - `place` puts down a copy each time. Adding one part object several times
   with `add_component` keeps only its last position.
 - Say in the project which rivets are drawn and which are counted.

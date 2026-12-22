@@ -12,6 +12,8 @@ follow [Semantic Versioning](https://semver.org/).
   lattice girders, box columns, plate girders and gussets as member data
   (pieces, rivet positions, mass) and as parts; `detail_assembly` builds a
   member piece by piece with every rivet; `Tally` counts pieces and rivets.
+  `member_part(light=True)` draws `Member.light`, a reduced drawing for
+  structures of thousands of members.
 
 ## [0.3.0] - 2026-12-19
 

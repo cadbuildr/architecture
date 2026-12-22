@@ -167,3 +167,18 @@ def test_end_clear_keeps_lacing_off_the_ends():
     m = MEMBERS["angle laced"]
     z = [q[2] for g in m.rivets for q in g.points]
     assert min(z) >= 300 and max(z) <= 2700
+
+
+def test_light_drawing_follows_the_lacing():
+    m = rv.lattice_girder(3000.0, 600, 800, end_clear=300)
+    assert len(m.light) == 8 < len(m.pieces)
+    bands = [p for p in m.light if p.size.startswith("PL")]
+    bars = [p for p in m.pieces if p.size.startswith("FL")]
+    for bar in bars:  # the middle of every bar lies in a band
+        (x0, _), (x1, _) = bar.profile[0], bar.profile[1]
+        mid = tuple(bar.origin[k] + (x0 + x1) / 2 * bar.x[k] + bar.length / 2 * bar.z[k] for k in range(3))
+        assert any(b.contains(mid) for b in bands)
+    light = rv.member_part(m, light=True)
+    assert len(light.operations) == 8
+    assert light.mass_kg == pytest.approx(m.mass_kg()) and light.rivet_count == m.rivet_count
+    assert show_dag(light)
