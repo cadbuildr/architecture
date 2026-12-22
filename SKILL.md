@@ -641,3 +641,75 @@ shed connections (bolt layout and pad sizes are estimates, not checked),
 mansard / butterfly elevations, PDF output, site / location plans, quarter-landing / spiral stairs, handrail
 extensions, French stair and door rules, DIN handrail and guard heights,
 the IRC egress-door width.
+
+## 10. Historic and monumental masonry (`cadbuildr.architecture.masonry`)
+
+Arches, coursed stone, piers, rib vaults, flying buttresses, domes and
+chhatris, ruled surfaces, tracery with stained glass, bay-framed timber roofs
+and simple figures. The library gives the shapes; the sizes, colours and
+statue lists of a real building stay in its project with their sources.
+
+```python
+from cadbuildr.foundation import show
+from cadbuildr.architecture.masonry import Group, RoseRing, cycle, item, rib_vault, rose_window, Column
+
+nave = Group("Nave")
+pier = item(Column, "Pier", radius=650, height=8000, base=700, capital=1100)
+bay = rib_vault("Vault", length=5500, width=12000, rise=6500)     # x along the vessel
+for i in range(6):
+    nave.add(bay, at=(i * 5500, 0, 8000))
+    for y in (-6000, 6000):
+        nave.add(pier, at=(i * 5500 - 2750, y, 0))
+print(nave.size(), nave.stones)          # placed parts, drawings; derived blocks and m3
+nave.write_bom("bom.csv")
+show(nave.assembly())
+```
+
+- **Never place one foundation part twice**: `ground` moves the object it is
+  given, so copies end up on one spot. `Group.add(item(...))` builds a fresh
+  part a placement, and the kernel still meshes equal parts once.
+- **`item(PartClass, name, material=, color=, alpha=, placeholder=, **sizes)`**:
+  the part number comes from the class, the sizes and the finish. Mark a
+  stand-in with `placeholder=True`; the bill of materials then says so.
+- **Drawn or counted.** Each part carries `stones` (count and m3) from its
+  `Bond(course, block, bed, joint, basis)`. Draw single blocks only in detail
+  views (`ashlar_panel`, `Voussoir`); `Group.count(...)` adds a line that is
+  counted and not drawn. State in the README which is which.
+- **Arch profiles** (`arch(kind, span, rise)`): round, segmental, pointed,
+  four (Tudor / Mughal), ogee, parabolic, catenary. `.outline(jamb)` is an
+  opening, `.ring(depth)` an archivolt, `.offset(d)` the concentric curve,
+  `cusped(profile, foils)` a multifoil. A pointed arch rises more than half
+  its span; use `segmental` or `four` below that.
+- **Frames**: elevations in XZ with the outer face on y = 0 and the thickness
+  toward +Y (`StoneWall`, `tracery_window`, `rose_window`, `CuspedPanel`);
+  `ArchRing` and `RibArc` are centred on y = 0 with the springing line on
+  z = 0; `Flyer` has the wall on x = 0 and the pier at x = `reach`;
+  everything else stands centred on the origin.
+- **Vaults**: `rib_vault(..., parts=4 | 6, ends=(True, False))` draws one
+  transverse arch a bay so a row shares them. `Severy` alone fits apse and
+  ambulatory cells: a crown, a wall plane and two springers.
+- **Domes**: `Dome(kind="onion", radius, height, bulge, reverse)`; the height
+  must exceed the swelling. `chhatri(name, across, column_height)` is a whole
+  kiosk; `total=` sets its height with the finial and works out the columns,
+  `crown=` finishes the dome in another stone. `Ring(outline)` turns any closed `(r, z)` outline.
+- **Iwans**: `NicheWall(width, height, thickness, niches=((x, sill, width,
+  jamb, kind, rise, depth), ...), holes=...)` is a front with half-octagon
+  arched recesses. `.stones` counts the facing, `.core` is the m3 behind it.
+- **Own parts**: `masonry.draw` holds the drawing helpers the module uses
+  (`prism_z`, `prism_y`, `revolve`, `loft_z`, each with `cut=`).
+- **Ruled surfaces**: `HyperboloidShell`, `HelicoidRamp`, `Hypar`,
+  `DoubleTwistColumn` (two stars turning against each other),
+  `ParaboloidTower`.
+- **Glass**: `palette(ring, light, panel) -> "#rrggbb"`; `cycle(...)` repeats
+  a list. Record where each colour comes from in the project.
+- **Timber roof**: `masonry.charpente.timber_roof(name, length, FrameShape(...),
+  spacing=, principal_every=)` on `timber` members (needs
+  `cadbuildr-architecture[timber]`). Members carry no strength class.
+- **Figures** (`Figure`, `Gargoyle`) hold a place at the right size with the
+  attribute a saint is known by. They are placeholders for carving.
+- **Pictures** (`masonry.pictures.picture(group, path, look, cut=, hide=)`)
+  render off screen, or from a standing point with `eye=`, `aim=`,
+  `angle=`; `pictures.errors(group)` lists kernel errors. Needs
+  `cadbuildr-architecture[pictures]`.
+
+Shapes only: no part of this module checks thrust lines or stability.

@@ -1,7 +1,7 @@
 [project]
 name = "cadbuildr-architecture"
 version = "0.3.0"
-description = "Buildings as code for CADbuildr: storeys, rooms and floor plans, walls with openings, roofs, stairs, dwelling units, containers and sheds, permit-set drawings and code checks (IBC/IRC/UK/DE); framed construction elements (studs, doors, windows, rafters, grids, slabs, footings); structural timber and steel with screening checks"
+description = "Buildings as code for CADbuildr: storeys, rooms and floor plans, walls with openings, roofs, stairs, dwelling units, containers and sheds, permit-set drawings and code checks (IBC/IRC/UK/DE); framed construction elements (studs, doors, windows, rafters, grids, slabs, footings); structural timber and steel with screening checks; historic masonry (arches, rib vaults, domes, tracery, timber roofs) with derived stone counts"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10.0,<4.0.0"
@@ -20,6 +20,15 @@ dependencies = [
 analysis = [
     "cadbuildr-analysis[opensees]>=0.1.0,<0.2.0",
 ]
+# cadbuildr.architecture.masonry.charpente draws its roofs with timber members.
+timber = [
+    "cadbuildr-analysis>=0.1.0,<0.2.0",
+]
+# cadbuildr.architecture.masonry.pictures: the kernel and an off-screen viewer.
+pictures = [
+    "cadbuildr-castiron>=0.5.0",
+    "vtk>=9.3",
+]
 
 # Library discovery (cadbuildr.foundation.library): id = import root.
 [project.entry-points."cadbuildr.libraries"]
@@ -27,6 +36,7 @@ architecture = "cadbuildr.architecture"
 "architecture.construction" = "cadbuildr.architecture.construction"
 "architecture.timber" = "cadbuildr.architecture.timber"
 "architecture.steel" = "cadbuildr.architecture.steel"
+"architecture.masonry" = "cadbuildr.architecture.masonry"
 
 [dependency-groups]
 dev = [
