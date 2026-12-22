@@ -265,6 +265,17 @@ def test_vault_webs_land_on_the_crown_and_the_springers(pictures):
     assert lo[2] == pytest.approx(0, abs=1)
 
 
+@pytest.mark.parametrize("kind,rise", [("four", 1300), ("pointed", 1900), ("round", None)])
+def test_ashlar_panel_closes_over_the_arch(pictures, kind, rise):
+    bond = Bond(300, 600, 250, 2)
+    g = ashlar_panel("p", 6000, 5500, bond, holes=((0, 0, 3000, 1800, kind, rise),), ring=400)
+    drawn = sum(pictures.volume(it) for _, it, _ in g.walk()) * 1e9 / bond.bed
+    p = arch(kind, 3000, rise).points(60)
+    opening = 3000 * 1800 + sum((x1 - x0) * (z0 + z1) / 2 for (x0, z0), (x1, z1) in zip(p, p[1:]))
+    assert drawn == pytest.approx(6000 * 5500 - opening, rel=0.025)
+    assert pictures.errors(g) == []
+
+
 def test_chhatri_total_sets_the_overall_height(pictures):
     lo, hi = pictures.bounds(chhatri("c", 4000, 0, total=7000, crown=dict(color="#ffffff")))
     assert hi[2] - lo[2] == pytest.approx(7000, abs=20)

@@ -205,22 +205,80 @@ class Voussoir(Part):
         self.stones = Stones(1, polygon_area(corners) * width * 1e-9)
 
 
+def _over_arch(b, crown: Sequence[Tuple[float, float]], bond: Bond):
+    """Corners of block ``b`` once it is cut to sit on an arch ring, whose
+    back is ``crown`` (left springing to right springing), or None where the
+    ring leaves it square."""
+    j = bond.joint
+    spring, tip = crown[0][1], max(z for _, z in crown)
+    if b.z1 <= spring or b.z0 >= tip:
+        return None
+    n = max(range(len(crown)), key=lambda i: crown[i][1])
+    left, right = crown[: n + 1], crown[n:][::-1]
+
+    def x_at(side, z):  # where one half of the back is at height z
+        for (x0, z0), (x1, z1) in zip(side, side[1:]):
+            if z0 <= z <= z1 and z1 > z0:
+                return x0 + (x1 - x0) * (z - z0) / (z1 - z0)
+        return side[0][0] if z < spring else side[-1][0]
+
+    mid, x0, x1 = (b.z0 + b.z1) / 2, b.x0, b.x1
+    top = b.z1 - j
+    if mid < tip and abs(x1 + j / 2 - x_at(left, mid)) < 2:
+        x1 = max(x1, x_at(left, top) - (j if top > tip else 0))
+    if mid < tip and abs(x0 - j / 2 - x_at(right, mid)) < 2:
+        x0 = min(x0, x_at(right, top) + (j if top > tip else 0))
+    lo, hi = crown[0][0] - j, crown[-1][0] + j
+
+    def under(x):  # the lowest the block may reach at x
+        if not lo < x < hi:
+            return b.z0
+        for (u, zu), (v, zv) in zip(crown, crown[1:]):
+            if u <= x <= v and v > u:
+                return max(b.z0, zu + (zv - zu) * (x - u) / (v - u) + j)
+        return max(b.z0, spring + j)
+
+    xs = {x0, x1, *(x for x, _ in crown if x0 < x < x1)}
+    for side in (left, right):
+        q = x_at(side, b.z0 - j)
+        if b.z0 - j > spring and x0 < q < x1:
+            xs.add(q)
+    bed = []
+    for x in sorted(xs):
+        bed.append((x, under(x)))
+    for e in (lo, hi):  # the ring stands upright at its springing
+        if x0 < e < x1:
+            i = 1e-3 if e == lo else -1e-3
+            bed += [(e, b.z0), (e + i, under(e + i))]
+    bed = sorted(bed)
+    if all(z <= b.z0 + .5 for _, z in bed):
+        return None
+    pts = [(x1, b.z1), (x0, b.z1)] + [(x, min(z, b.z1)) for x, z in bed]
+    out = []
+    for q in pts:
+        if not out or math.dist(q, out[-1]) > 1:
+            out.append((round(q[0], 2), round(q[1], 2)))
+    if math.dist(out[0], out[-1]) <= 1:
+        out.pop()
+    return out if len(out) > 2 and polygon_area(out) > 500 else []
+
+
 def ashlar_panel(name: str, width: float, height: float, bond: Bond = BOND, holes: Sequence[Hole] = (),
                  ring: float = 0.0, *, chamfer: float = 6.0, **finish):  # fmt: skip
     """Detail view: a :class:`~.tree.Group` with every face block of a wall
     panel as its own solid. ``ring`` draws the voussoirs, that deep, round
-    each arched hole. ``finish`` goes to ``item`` (colour, material)."""
+    each arched hole, and cuts the blocks above to sit on them. ``finish`` goes to ``item`` (colour, material)."""
     from .tree import Group, item
 
     g = Group(name)
     outline = [(-width / 2, 0.0), (width / 2, 0.0), (width / 2, height), (-width / 2, height)]
-    clear = []
+    clear, rings = [], []
     for h in holes:
         if ring and h[4]:
             a = arch(h[4], h[2], h[5]).offset(ring)
-            wide = (h[0], h[1], a.span, h[3], None, None)
             pts = [(h[0] - a.span / 2, h[1])] + [(h[0] + x, h[1] + h[3] + z) for x, z in a.points(12)]
-            clear.append(pts + [(h[0] + a.span / 2, h[1])] if wide else pts)
+            clear.append(pts + [(h[0] + a.span / 2, h[1])])
+            rings.append(pts[1:])
             for v in arch(h[4], h[2], h[5]).voussoirs(ring, bond.course):
                 c = tuple((round(x + h[0], 2), round(z + h[1] + h[3], 2)) for x, z in v)
                 g.add(item(Voussoir, "Voussoir", corners=c, width=bond.bed, **finish), at=(0, bond.bed / 2, 0))
@@ -234,6 +292,11 @@ def ashlar_panel(name: str, width: float, height: float, bond: Bond = BOND, hole
         else:
             clear.append(hole_outline(h, 12))
     for b in wall_blocks(outline, bond, clear):
+        cut = next((c for c in (_over_arch(b, r, bond) for r in rings) if c is not None), None)
+        if cut is not None:
+            if cut:
+                g.add(item(Voussoir, "Cut block", corners=tuple(cut), width=bond.bed, **finish), at=(0, bond.bed / 2, 0))
+            continue
         w, h = b.size
         g.add(item(AshlarBlock, "Block", length=round(w, 1), height=round(h, 1), bed=bond.bed, chamfer=chamfer, **finish),
               at=(b.x0, 0, b.z0))  # fmt: skip
