@@ -1,3 +1,10 @@
+"""Deformation contour of a three-piece bridge: a desktop script, not a workspace design.
+
+Needs OpenSees, Gmsh and matplotlib. From a clone of this repository:
+
+    uv run --extra analysis --with gmsh --with "matplotlib<3.11" python examples/steel/run_three_piece_bridge_contour.py
+"""
+
 from __future__ import annotations
 
 from pathlib import Path

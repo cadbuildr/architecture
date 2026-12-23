@@ -1,3 +1,10 @@
+"""Deformed shape of one H-beam: a desktop script, not a workspace design.
+
+Needs OpenSees and matplotlib. From a clone of this repository:
+
+    uv run --extra analysis --with "matplotlib<3.11" python examples/steel/run_h_beam_deformation_plot.py
+"""
+
 from pathlib import Path
 
 from cadbuildr.analysis import (
