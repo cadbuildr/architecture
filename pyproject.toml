@@ -27,6 +27,9 @@ architecture = "cadbuildr.architecture"
 "architecture.construction" = "cadbuildr.architecture.construction"
 "architecture.timber" = "cadbuildr.architecture.timber"
 "architecture.steel" = "cadbuildr.architecture.steel"
+"architecture.elevators" = "cadbuildr.architecture.elevators"
+"architecture.riveted" = "cadbuildr.architecture.riveted"
+"architecture.suspension" = "cadbuildr.architecture.suspension"
 
 [dependency-groups]
 dev = [

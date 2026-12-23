@@ -4,6 +4,28 @@ All notable changes to `cadbuildr-architecture` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `elevators`: traction elevators from guide rails to machine: `ElevatorSpec`
+  with screening checks (ASME A17.1, California Title 8), `car`,
+  `counterweight`, `machine`, `entrance`, `Elevator` over a list of stops,
+  `BankLayout` / `Bank` for groups round a lobby, single and double deck.
+- `kit`: `Piece` and `Tree` for very large assemblies: many equal members per
+  part, counted lines with the rule they follow from, indented bill of
+  materials.
+- `suspension`: suspension bridges from their cable geometry: `cable_profile`
+  (three spans in balance), `ParallelWireCable` with wire counts and a
+  wire-by-wire section, `cable_band`, `suspender`, `TowerSaddle`, `BoxChord`,
+  `truss_runs`, and `built_up` / `tubes` meshes for many members at once.
+- `cadbuildr.architecture.riveted`: DIN 124 structural rivets, rivet groups,
+  lattice girders, box columns, plate girders and gussets as member data
+  (pieces, rivet positions, mass) and as parts; `detail_assembly` builds a
+  member piece by piece with every rivet; `Tally` counts pieces and rivets.
+  `member_part(light=True)` draws `Member.light`, a reduced drawing for
+  structures of thousands of members.
+
 ## [0.3.0] - 2026-12-19
 
 ### Added
