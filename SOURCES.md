@@ -169,3 +169,6 @@ is reported `n/a` by `check()`.
 - [S222] ASME A17.1-2004, safety code for elevators, scanned text (check the edition in force): https://archive.org/stream/gov.law.asme.a17.1.2004/asme.a17.1.2004_djvu.txt
 - [S223] California Title 8, elevator safety orders, sections 3030 (rails), 3031 (buffers), 3042 (ropes): https://dir.ca.gov/title8/3030.html and https://www.dir.ca.gov/Title8/3042.html
 - [S224] thyssenkrupp Elevator, product guide 2018: https://static1.squarespace.com/static/55e3a7a7e4b05581cf815c14/t/5c3297ecc2241ba8a7133a1b/1546819583700/thy-11646-Elevator-Product-Guide-2018.pdf
+- [S230] DIN 124:2011 round head rivets, head sizes (secondary): https://fasten.it/en/Norms/Norm/DIN%20124
+- [S231] EN 1993-1-8:2005 Table 3.3, minimum end, edge and spacing distances of bolts and rivets: https://www.phd.eng.br/wp-content/uploads/2015/12/en.1993.1.8.2005-1.pdf
+- [S240] J. B. Strauss and C. E. Paine, The Golden Gate Bridge: Report of the Chief Engineer, 1937 (three-span cable proportions, 61-strand cable, saddle, band and stiffening truss used as test values): https://archive.org/details/goldengatebridge1970gold

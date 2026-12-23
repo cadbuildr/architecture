@@ -15,6 +15,16 @@ follow [Semantic Versioning](https://semver.org/).
 - `kit`: `Piece` and `Tree` for very large assemblies: many equal members per
   part, counted lines with the rule they follow from, indented bill of
   materials.
+- `suspension`: suspension bridges from their cable geometry: `cable_profile`
+  (three spans in balance), `ParallelWireCable` with wire counts and a
+  wire-by-wire section, `cable_band`, `suspender`, `TowerSaddle`, `BoxChord`,
+  `truss_runs`, and `built_up` / `tubes` meshes for many members at once.
+- `cadbuildr.architecture.riveted`: DIN 124 structural rivets, rivet groups,
+  lattice girders, box columns, plate girders and gussets as member data
+  (pieces, rivet positions, mass) and as parts; `detail_assembly` builds a
+  member piece by piece with every rivet; `Tally` counts pieces and rivets.
+  `member_part(light=True)` draws `Member.light`, a reduced drawing for
+  structures of thousands of members.
 
 ## [0.3.0] - 2026-12-19
 

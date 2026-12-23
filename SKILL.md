@@ -627,7 +627,48 @@ print(pf.report().to_text())   # same analysis + screening report as PortalFrame
 - Bolt / weld checks are EN 1993-1-8 screening (shear, bearing, simplified weld method);
   no block tearing, prying, slip or bolt tension. Spacing limits (Table 3.3) raise `ValueError`.
 
-## 9. Not yet (say so instead of inventing)
+## 9. Riveted iron and steel (`cadbuildr.architecture.riveted`)
+
+No extra needed. For built-up members of the riveted era: towers, bridges,
+statue frames, early skyscraper columns. Members run along +Z, depth Y,
+width X, as in `steel`.
+
+```python
+from cadbuildr.architecture.riveted import (
+    Tally, box_column, detail_assembly, lattice_girder, member_part, place_between,
+)
+from cadbuildr.foundation import Assembly, show
+
+girder = lattice_girder(5000, width=500, depth=500, angle=80, angle_t=10, rivet=20)
+tally = Tally()                      # pieces, rivets and mass of the structure
+tower = Assembly()
+drawn = member_part(girder, "strut")
+for y in (0, 3000):
+    place_between(tower, drawn, (0, y, 0), (5000, y, 2000), x_axis=(0, 1, 0))
+    tally.add(girder)
+show(tower)                          # one part per member
+show(detail_assembly(box_column(1200)))  # every plate, hole and rivet
+```
+
+| Need | Use |
+| --- | --- |
+| Lattice strut, diagonal, truss chord | `lattice_girder` (`faces=` to lace some sides, `crossed=True` for X lacing) |
+| Box chord or column | `box_column` (`plies=` stacked plates, `laced=` for laced sides) |
+| Floor beam, riveted I girder | `plate_girder` |
+| Joint plate of any outline | `gusset` (refuses rivets under 1.2 d0 from an edge [S231]) |
+| Rivet | `StructuralRivet`, 10 to 36 mm, DIN 124 heads [S230]; under 10 mm use stdlib `SolidRivet` |
+
+- A large structure: `member_part` + `place`, and count rivets with `Tally`.
+  Do not draw rivets for it. A joint: `detail_assembly`. From about a
+  thousand members on, pass `light=True` to `member_part`: one mesh with
+  the corner angles and a lacing band per face instead of every bar, same
+  counts and mass, no CAD faces.
+- `place` puts down a copy each time. Adding one part object several times
+  with `add_component` keeps only its last position.
+- Say in the project which rivets are drawn and which are counted.
+- Not included: rivet or member strength checks, lacing design rules.
+
+## 10. Not yet (say so instead of inventing)
 
 Units on more than one storey (maisonettes), unit kitchens / fittings,
 DE / FR accessible bathrooms, bedroom egress-window sizing, a sourced
@@ -641,6 +682,31 @@ shed connections (bolt layout and pad sizes are estimates, not checked),
 mansard / butterfly elevations, PDF output, site / location plans, quarter-landing / spiral stairs, handrail
 extensions, French stair and door rules, DIN handrail and guard heights,
 the IRC egress-door width.
+
+## Suspension bridges
+
+`cadbuildr.architecture.suspension` starts from the cable, not from the
+drawing. Solve the profile first, then read every other number from it.
+
+```python
+from cadbuildr.architecture.suspension import ParallelWireCable, TowerSaddle, cable_profile, suspender_length
+
+p = cable_profile(main_span=600_000, sag=60_000, z_tower=95_000, sides=[(200_000, 32_000)] * 2)
+cable = ParallelWireCable(wires=5_000, wire_d=5.0, strands=37)
+p.z(x), p.slope(x)                        # cable level and band slope at x
+suspender_length(p.z(x), seat, sheave_r, half_spread)
+TowerSaddle(cable.outside_d, *p.tower_slopes(), length=4_000, width=1_800, height=1_600)
+cable.section(400).assembly()             # a cable end with every wire
+```
+
+- x = 0 at mid-span, z up, the cable planes at ±Y. Side spans carry the same
+  horizontal tension as the main span, so their sag is an output.
+- The profile is a parabola: load uniform along the span. That fits a bridge
+  with a deck; it is not a catenary for a bare cable.
+- Never place wires one by one along a span. Draw the cable with
+  `cable.draw(path)`, count wires and wrapping, show them in `section`.
+- `built_up(piece, outlines, runs, up)` puts one section along many members;
+  `truss_runs` gives the chord, diagonal and vertical runs of a truss.
 
 ## Elevators and very large assemblies
 
