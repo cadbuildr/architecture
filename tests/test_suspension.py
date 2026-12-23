@@ -161,3 +161,24 @@ def test_band_nuts_sit_outside_the_lugs(monkeypatch):
     nut = abs(seen["Cable band nut"][:, 1])
     assert nut.min() == pytest.approx(450 - 1.1 * 54)
     assert nut.max() < 450
+
+
+def test_flat_mesh_is_the_same_solid_with_sharp_edges():
+    from cadbuildr.architecture.suspension import _flat_mesh
+
+    ell = [(0, 0), (100, 0), (100, 10), (10, 10), (10, 80), (0, 80)]
+    outlines = [[(0, 0), (40, 0), (40, 20), (0, 20)], ell]
+    runs = [((0, 0, 0), (500, 0, 0)), ((0, 300, 0), (0, 300, 700)), ((10, 20, 30), (400, 500, 600))]
+    v, f, vol = prism_mesh(outlines, runs)
+    w, h = _flat_mesh(outlines, v, f, 3)
+    a, b = np.sort(v[f].reshape(-1, 9), axis=0), np.sort(w[h].reshape(-1, 9), axis=0)
+    assert np.allclose(a, b)
+    six = np.einsum("ij,ij->i", w[h][:, 0], np.cross(w[h][:, 1], w[h][:, 2])).sum()
+    assert six / 6 == pytest.approx(vol)
+    # each corner belongs to faces of one plane
+    n = np.cross(w[h][:, 1] - w[h][:, 0], w[h][:, 2] - w[h][:, 0])
+    n /= np.linalg.norm(n, axis=1)[:, None]
+    first = {}
+    for t, m in zip(h, n):
+        for c in t:
+            assert np.allclose(first.setdefault(c, m), m)

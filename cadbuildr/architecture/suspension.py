@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -157,6 +158,22 @@ def cable_profile(
 
 
 # ------------------------------------------------------------------- meshes
+@lru_cache(512)
+def _ears(q: Tuple[Pt, ...]) -> Tuple[Tuple[int, int, int], ...]:
+    return tuple(triangulate(q))
+
+
+def _cap(q: np.ndarray) -> np.ndarray:
+    """Triangles of a counter-clockwise outline: a fan when it is convex."""
+    a, b = np.roll(q, -1, 0) - q, np.roll(q, -2, 0) - np.roll(q, -1, 0)
+    turn = a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]
+    angle = np.arctan2(turn, (a * b).sum(1)).sum()
+    if (turn > 1e-9).all() and abs(angle - 2 * math.pi) < 1e-6:
+        k = np.arange(1, len(q) - 1)
+        return np.c_[np.zeros_like(k), k, k + 1]
+    return np.array(_ears(tuple((float(x), float(y)) for x, y in q)))
+
+
 def prism_mesh(outlines: Sequence[Sequence[Pt]], runs: Any, up: Vec = (0, 0, 1)) -> Tuple[np.ndarray, np.ndarray, float]:
     """Vertices, faces and volume of straight members, every outline along
     every run (n, 2, 3). First outline axis to the side, second towards
@@ -178,7 +195,7 @@ def prism_mesh(outlines: Sequence[Sequence[Pt]], runs: Any, up: Vec = (0, 0, 1))
         if signed_area(o) < 0:
             q = q[::-1]
         n = len(q)
-        cap = np.array(triangulate([tuple(p) for p in q]))
+        cap = _cap(q)
         i = np.arange(n)
         j = (i + 1) % n
         f1 = np.concatenate([np.c_[i, j, j + n], np.c_[i, j + n, i + n], cap[:, ::-1], cap + n])
@@ -207,13 +224,33 @@ def _round_mesh(outlines: Sequence[Sequence[Pt]], runs: Any, up: Vec) -> Tuple[n
     return np.concatenate([v, v[f[cap]].reshape(-1, 3)]), g
 
 
+def _flat_mesh(outlines: Sequence[Sequence[Pt]], v: np.ndarray, f: np.ndarray, count: int) -> Tuple[np.ndarray, np.ndarray]:
+    """The mesh of :func:`prism_mesh` with every side and cap on its own
+    corners, so a viewer keeps the edges sharp."""
+    vs, fs, k, base = [], [], 0, 0
+    for o in outlines:
+        n = len(o)
+        block = 4 * n - 4
+        g = f[k : k + block * count].reshape(count, block, 3)
+        k += block * count
+        side = np.stack([g[:, :n, 0], g[:, :n, 1], g[:, :n, 2], g[:, n : 2 * n, 2]], axis=2).reshape(count, -1)
+        lo = g[:, 0, 0][:, None] + np.arange(2 * n)
+        vs.append(v[np.concatenate([side, lo], axis=1)].reshape(-1, 3))
+        q = 4 * np.arange(n)[:, None]
+        cap = g[0, 2 * n :] - g[0, 0, 0] + 4 * n
+        one = np.concatenate([q + [0, 1, 2], q + [0, 2, 3], cap])
+        fs.append((one[None] + 6 * n * np.arange(count)[:, None, None]).reshape(-1, 3) + base)
+        base += 6 * n * count
+    return np.concatenate(vs), np.concatenate(fs)
+
+
 def built_up(piece: Piece, outlines: Sequence[Sequence[Pt]], runs: Any, up: Vec = (0, 0, 1)) -> Piece:
     """Draw every outline along every run as the whole piece."""
     v, f, vol = prism_mesh(outlines, runs, up)
     if min(len(o) for o in outlines) >= 10:
         piece.mesh(*_round_mesh(outlines, runs, up))
     else:
-        piece.mesh(v, f, flat=True)
+        piece.mesh(*_flat_mesh(outlines, v, f, len(np.asarray(runs, float).reshape(-1, 2, 3))))
     piece.volume = vol
     return piece
 
