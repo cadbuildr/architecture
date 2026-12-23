@@ -683,6 +683,29 @@ mansard / butterfly elevations, PDF output, site / location plans, quarter-landi
 extensions, French stair and door rules, DIN handrail and guard heights,
 the IRC egress-door width.
 
+
+## Fastened joints
+
+`cadbuildr.architecture.joints` builds one connection from its plies. Give
+plates and rolled sections, then the fastener points; each point lies anywhere
+inside the stack it holds.
+
+```python
+from cadbuildr.architecture.joints import Joint, rect
+
+j = Joint("Lap")
+j.plate("Plate A", rect(0, 0, 300, 200), 16, (0, 0, 0))
+j.plate("Plate B", rect(100, 0, 300, 200), 16, (0, 0, 16))
+j.fasten("Field rivet", [(50, 50, 16), (50, -50, 16)], (0, 0, 1), 25.4)
+assert not j.check()   # EN 1993-1-8 spacing and edge distance
+j.count(), j.grips()   # for the bill of materials
+j.tree().assembly()    # j.tree(pull={"Plate B": (0, 0, 200)}) opens it
+```
+
+A fastener that holds fewer than two plies, or plies that overlap, raise an
+error naming the point. Use `riveted` for whole members, `joints` where several
+members meet. Large models should count joints and draw one of each.
+
 ## Suspension bridges
 
 `cadbuildr.architecture.suspension` starts from the cable, not from the
