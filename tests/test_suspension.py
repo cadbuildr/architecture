@@ -147,3 +147,17 @@ def test_drawings_build():
     t.assembly().to_dag()
     c.draw(GG.main.points(8))
     cable_band(913, 1254, 10, 54, 750, 0.5, 2, 68).assembly().to_dag()
+
+
+def test_band_nuts_sit_outside_the_lugs(monkeypatch):
+    seen, draw = {}, Piece.mesh
+
+    def mesh(self, v, f, flat=False):
+        seen[self.label] = np.asarray(v)
+        return draw(self, v, f, flat)
+
+    monkeypatch.setattr(Piece, "mesh", mesh)
+    cable_band(930, 900, 12, 54, 900, 0.4, 2, 68, 280)
+    nut = abs(seen["Cable band nut"][:, 1])
+    assert nut.min() == pytest.approx(450 - 1.1 * 54)
+    assert nut.max() < 450

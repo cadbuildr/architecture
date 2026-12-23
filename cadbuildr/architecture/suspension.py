@@ -419,10 +419,10 @@ def cable_band(
             ridges = []
             for i in range(ropes):
                 x0 = (i - (ropes - 1) / 2) * (rope_pitch or 2.2 * rope_d)
-                for e in (-1, 1):
+                for edge in (-1, 1):
                     q = np.linspace(-0.42 * math.pi, 0.42 * math.pi, 17)
                     r = r1 + 0.3 * rope_d
-                    ridges.append(np.c_[x0 + e * 0.75 * rope_d + r * np.sin(q) * math.tan(k), side * r * np.cos(q), r * np.sin(q)])
+                    ridges.append(np.c_[x0 + edge * 0.75 * rope_d + r * np.sin(q) * math.tan(k), side * r * np.cos(q), r * np.sin(q)])
             g = Piece("Rope groove rib", "cast iron", color, qty=len(ridges), note="cast with the half band")
             t.add(tubes(g, ridges, 0.3 * rope_d, 8))
     xs = np.linspace(-length / 2 + 1.5 * bolt_d, length / 2 - 1.5 * bolt_d, bolts // 2) if bolts > 2 else [0.0]
