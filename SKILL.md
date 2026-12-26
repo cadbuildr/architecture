@@ -656,6 +656,120 @@ print(pf.report().to_text())   # same analysis + screening report as PortalFrame
 - Bolt / weld checks are EN 1993-1-8 screening (shear, bearing, simplified weld method);
   no block tearing, prying, slip or bolt tension. Spacing limits (Table 3.3) raise `ValueError`.
 
+## Riveted iron and steel (`cadbuildr.architecture.riveted`)
+
+No extra needed. For built-up members of the riveted era: towers, bridges,
+statue frames, early skyscraper columns. Members run along +Z, depth Y,
+width X, as in `steel`.
+
+```python
+from cadbuildr.architecture.riveted import (
+    Tally, box_column, detail_assembly, lattice_girder, member_part, place_between,
+)
+from cadbuildr.foundation import Assembly, show
+
+girder = lattice_girder(5000, width=500, depth=500, angle=80, angle_t=10, rivet=20)
+tally = Tally()                      # pieces, rivets and mass of the structure
+tower = Assembly()
+drawn = member_part(girder, "strut")
+for y in (0, 3000):
+    place_between(tower, drawn, (0, y, 0), (5000, y, 2000), x_axis=(0, 1, 0))
+    tally.add(girder)
+show(tower)                          # one part per member
+show(detail_assembly(box_column(1200)))  # every plate, hole and rivet
+```
+
+| Need | Use |
+| --- | --- |
+| Lattice strut, diagonal, truss chord | `lattice_girder` (`faces=` to lace some sides, `crossed=True` for X lacing) |
+| Box chord or column | `box_column` (`plies=` stacked plates, `laced=` for laced sides) |
+| Floor beam, riveted I girder | `plate_girder` |
+| Joint plate of any outline | `gusset` (refuses rivets under 1.2 d0 from an edge [S231]) |
+| Rivet | `StructuralRivet`, 10 to 36 mm, DIN 124 heads [S230]; under 10 mm use stdlib `SolidRivet` |
+
+- A large structure: `member_part` + `place`, and count rivets with `Tally`.
+  Do not draw rivets for it. A joint: `detail_assembly`. From about a
+  thousand members on, pass `light=True` to `member_part`: one mesh with
+  the corner angles and a lacing band per face instead of every bar, same
+  counts and mass, no CAD faces.
+- `place` puts down a copy each time. Adding one part object several times
+  with `add_component` keeps only its last position.
+- Say in the project which rivets are drawn and which are counted.
+- Not included: rivet or member strength checks, lacing design rules.
+
+## Fastened joints
+
+`cadbuildr.architecture.joints` builds one connection from its plies. Give
+plates and rolled sections, then the fastener points; each point lies anywhere
+inside the stack it holds.
+
+```python
+from cadbuildr.architecture.joints import Joint, rect
+
+j = Joint("Lap")
+j.plate("Plate A", rect(0, 0, 300, 200), 16, (0, 0, 0))
+j.plate("Plate B", rect(100, 0, 300, 200), 16, (0, 0, 16))
+j.fasten("Field rivet", [(50, 50, 16), (50, -50, 16)], (0, 0, 1), 25.4)
+assert not j.check()   # EN 1993-1-8 spacing and edge distance
+j.count(), j.grips()   # for the bill of materials
+j.tree().assembly()    # j.tree(pull={"Plate B": (0, 0, 200)}) opens it
+```
+
+A fastener that holds fewer than two plies, or plies that overlap, raise an
+error naming the point. Use `riveted` for whole members, `joints` where several
+members meet. Large models should count joints and draw one of each.
+
+## Suspension bridges
+
+`cadbuildr.architecture.suspension` starts from the cable, not from the
+drawing. Solve the profile first, then read every other number from it.
+
+```python
+from cadbuildr.architecture.suspension import ParallelWireCable, TowerSaddle, cable_profile, suspender_length
+
+p = cable_profile(main_span=600_000, sag=60_000, z_tower=95_000, sides=[(200_000, 32_000)] * 2)
+cable = ParallelWireCable(wires=5_000, wire_d=5.0, strands=37)
+p.z(x), p.slope(x)                        # cable level and band slope at x
+suspender_length(p.z(x), seat, sheave_r, half_spread)
+TowerSaddle(cable.outside_d, *p.tower_slopes(), length=4_000, width=1_800, height=1_600)
+cable.section(400).assembly()             # a cable end with every wire
+```
+
+- x = 0 at mid-span, z up, the cable planes at ±Y. Side spans carry the same
+  horizontal tension as the main span, so their sag is an output.
+- The profile is a parabola: load uniform along the span. That fits a bridge
+  with a deck; it is not a catenary for a bare cable.
+- Never place wires one by one along a span. Draw the cable with
+  `cable.draw(path)`, count wires and wrapping, show them in `section`.
+- `built_up(piece, outlines, runs, up)` puts one section along many members;
+  `truss_runs` gives the chord, diagonal and vertical runs of a truss.
+
+## Elevators and very large assemblies
+
+`cadbuildr.architecture.elevators` builds a traction elevator from its landing
+heights; never draw a car as a box in a shaft.
+
+```python
+from cadbuildr.architecture.elevators import Bank, BankLayout, ElevatorSpec
+
+spec = ElevatorSpec(duty=1588, speed=5.0)          # kg, m/s; sizes in mm
+bank = Bank(BankLayout(cars=8, spec=spec), stops=[0, 4200, 7700, 11200])
+assert all(r["ok"] for r in bank.elevator.check())  # rope safety, sheave, rails, clearances
+show(bank.assembly())
+```
+
+- Origin of an elevator: car centre in plan, z = 0 at the lowest landing, doors
+  to +Y, counterweight behind at -Y. A bank is centred on its lobby.
+- `decks=2, deck_pitch=` stacks two cabs in one sling.
+- Numbers in `ESTIMATED` have no published source: say so when you use them.
+
+`cadbuildr.architecture.kit` is for assemblies with thousands of members:
+`Piece.prisms` draws equal members of one floor as one extrusion,
+`Piece.members` draws bracing with any direction as one mesh, `Piece.posts`
+and `Piece.stacks` draw upright prisms with different outlines as one mesh, and
+`Tree.count(pn, description, qty, basis)` adds rivets and bolts to the bill of
+materials without drawing them. `Tree.bom()` gives the indented rows.
+
 ## Not yet (say so instead of inventing)
 
 Units on more than one storey (maisonettes), unit kitchens / fittings,

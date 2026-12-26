@@ -1,3 +1,12 @@
+"""PDF report of one stud wall under growing loads: a desktop script, not a workspace design.
+
+Needs OpenSees, Gmsh and matplotlib. From a clone of this repository:
+
+    uv run --extra analysis --with gmsh --with "matplotlib<3.11" python examples/reports/generate_single_wall_validation_report.py
+
+The PDF is written to `out/` next to this file.
+"""
+
 from __future__ import annotations
 
 import base64
@@ -223,7 +232,7 @@ def generate_report() -> Path:
     model.load_cases.clear()
     model.load_combinations.clear()
 
-    top_corner_node = f"{wall.id}_stud_{wall.stud_count - 1}_t"
+    top_corner_node = f"{wall.id}_top_r"
     top_middle_node = f"{wall.id}_stud_{wall.stud_count // 2}_t"
 
     cases = [

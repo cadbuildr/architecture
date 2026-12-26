@@ -1,3 +1,12 @@
+"""PDF report of a timber house frame under self weight and side wind: a desktop script, not a workspace design.
+
+Needs OpenSees and matplotlib. From a clone of this repository:
+
+    uv run --extra analysis --with "matplotlib<3.11" python examples/reports/generate_house_load_report.py
+
+The PDF is written to `out/` next to this file.
+"""
+
 from __future__ import annotations
 
 import math
@@ -212,8 +221,9 @@ def _add_side_wind(
     combined: dict[str, tuple[float, float, float]] = {}
     for load in model.load_cases[base_case].nodal_loads:
         combined[load.node_id] = (load.fx, load.fy, load.fz)
+    framed = {n for b in model.beam_elements for n in (b.start_node_id, b.end_node_id)}
     for node in model.nodes.values():
-        if abs(node.y - y_max) < 1e-9 and node.z > 0.0:
+        if node.id in framed and abs(node.y - y_max) < 1e-9 and node.z > 0.0:
             fx, fy, fz = combined.get(node.id, (0.0, 0.0, 0.0))
             combined[node.id] = (fx + fx_each, fy, fz)
     model.add_load_case(
@@ -239,7 +249,7 @@ def _plot_frame(model, result, *, scale: float, title: str):
     }
     max_mag = max(mags.values()) if mags else 1.0
     norm = Normalize(vmin=0.0, vmax=max_mag if max_mag > 0.0 else 1.0)
-    cmap = cm.get_cmap("turbo")
+    cmap = plt.get_cmap("turbo")
 
     undeformed = []
     deformed = []

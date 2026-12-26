@@ -1,3 +1,12 @@
+"""PDF report of an H-beam and a small house frame under load: a desktop script, not a workspace design.
+
+Needs OpenSees, Gmsh and matplotlib. From a clone of this repository:
+
+    uv run --extra analysis --with gmsh --with "matplotlib<3.11" python examples/reports/generate_structural_load_report.py
+
+The PDF is written to `out/` next to this file.
+"""
+
 from __future__ import annotations
 
 import importlib.util
@@ -15,6 +24,7 @@ from cadbuildr.analysis import (
     NodalLoad,
     Node,
     SupportCondition,
+    connect,
     solve_static,
 )
 from cadbuildr.analysis.core import MaterialModel, SectionModel
@@ -169,6 +179,7 @@ def _new_house_model() -> AnalysisModel:
     model = compile_components(
         house.components(), context=IdealizationContext(level="standard")
     )
+    connect(model)  # join the members where they meet
     for node in model.nodes.values():
         if abs(node.z) < 1e-9:
             model.supports.append(SupportCondition(node_id=node.id))
@@ -220,7 +231,7 @@ def _plot_frame_3d(model: AnalysisModel, result, *, scale: float, title: str):
     }
     max_mag = max(mags.values()) if mags else 1.0
     norm = Normalize(vmin=0.0, vmax=max_mag if max_mag > 0.0 else 1.0)
-    cmap = cm.get_cmap("turbo")
+    cmap = plt.get_cmap("turbo")
 
     undeformed = []
     deformed = []

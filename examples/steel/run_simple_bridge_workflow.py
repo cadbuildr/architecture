@@ -1,3 +1,10 @@
+"""Deformed shape of a simple H-beam bridge: a desktop script, not a workspace design.
+
+Needs OpenSees and matplotlib. From a clone of this repository:
+
+    uv run --extra analysis --with "matplotlib<3.11" python examples/steel/run_simple_bridge_workflow.py
+"""
+
 from pathlib import Path
 
 from cadbuildr.analysis import displacement_magnitudes, plot_deformation_overlay_2d
