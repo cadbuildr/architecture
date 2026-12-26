@@ -1,7 +1,5 @@
 # cadbuildr-architecture
 
-## Summary
-
 Buildings as code for CADbuildr. A `cadbuildr.libraries` library (id
 `architecture`, import `cadbuildr.architecture`) for walls with door and
 window openings, wall layer stacks snapped to their module, floor slabs,
@@ -87,36 +85,7 @@ Examples (run with `python <file>` or Play in the CADbuildr Prototype):
 [`examples/elevator_bank.py`](examples/elevator_bank.py),
 [`examples/apartment_block_3_storey.py`](examples/apartment_block_3_storey.py);
 timber and steel analysis runs in [`examples/timber/`](examples/timber/) and
-[`examples/steel/`](examples/steel/).
+[`examples/steel/`](examples/steel/), PDF load reports in
+[`examples/reports/`](examples/reports/) (needs `matplotlib` and `gmsh`).
 
 See [`CHANGELOG.md`](CHANGELOG.md) for what changed in 0.2.0.
-
-## Guidelines
-
-- Millimetres, Z up, +Y north; facades run counter-clockwise so a wall's +Y
-  is the inside. Frames are documented at the top of each module.
-- Place with anchors + `connect` only; no transforms. The 2D plan reads the
-  same storey data the 3D model is built from.
-- No bare numbers: building dimensions are named constants in
-  `standards.py`, each with its source.
-- Build to a code profile: `CodeError` when `check()` finds a failure
-  (`strict=False` to build anyway), `UnknownCodeValue` for an unsourced rule.
-- Fail loudly with `ArchitectureError` (opening outside its wall,
-  overlapping openings, a stair that does not fit, pitch out of range, a
-  partition ending in a facade window, an eave soffit less than
-  `EAVE_HEAD_CLEARANCE` above the top-storey window heads).
-- The building stands on z = 0 (underside of the ground slab). In the
-  Prototype viewer a model this large (metres in mm) is drawn above its
-  ground shadow with no grid; that is the viewer's framing, not an offset.
-
-## Dependencies
-
-### Upstream
-
-- `cadbuildr-foundation` (library configurables, interfaces, anchors)
-- `numpy` (construction geometry)
-- `cadbuildr-analysis` (optional `[analysis]` extra: `timber` and `steel` analysis models, so also container-opening frames, the `sheds` blocks and the `framing="wood"` cross-check)
-
-### Downstream
-
-- [cadbuildr/container-home](https://github.com/cadbuildr/container-home), [cadbuildr/steel-portal-shed](https://github.com/cadbuildr/steel-portal-shed)
