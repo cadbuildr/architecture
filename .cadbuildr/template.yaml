@@ -1,0 +1,10 @@
+models:
+  gable-house:
+    title: Two-storey gable house
+    file: examples/gable_house.py
+  container-cabin:
+    title: 20 ft container cabin
+    file: examples/container_cabin_20ft.py
+  suspension-bridge:
+    title: Suspension bridge
+    file: examples/suspension_bridge.py
